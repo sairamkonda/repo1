@@ -4,6 +4,15 @@
 **Channels:** Instagram Reels, YouTube Shorts and Facebook (Feed + Reels). TikTok is not available in India, so put Reels and Shorts first for the Hyderabad audience.
 **Cadence:** 3 videos a week (Mon / Wed / Fri). Start by posting at 7–9 pm IST, then move the slot to whenever Instagram/Facebook Insights show the audience is most active.
 
+## Made so far
+| Video | Title | Pillar | Folder |
+|---|---|---|---|
+| 001 | Dream Bigger (cinematic, HeyGen; not used again) | Motivation | `videos/001-dream-bigger` |
+| 002 | Start Today | Motivation | `videos/002-start-today` |
+| 003 | Day One (plan idea #002) | Growth path | `videos/003-day-one` |
+
+Videos from 002 on are made for free with `tools/reel`.
+
 ## Content pillars
 1. **Motivation:** dream big, consistency, discipline, mindset.
 2. **Growth path:** fresher to mentored professional to entrepreneur (the six-stage path).

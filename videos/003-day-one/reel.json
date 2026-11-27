@@ -1,0 +1,58 @@
+{
+  "title": "Day One",
+  "duration": 24.0,
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "scenes": [
+    { "t0": 0.0,  "t1": 2.5,  "style": "reveal", "day": [1, 1],    "delay": 0.3,  "lines": ["A FRESHER", "WITH A DREAM."], "gold": [1] },
+    { "t0": 2.5,  "t1": 5.0,  "style": "reveal", "stagger": 0.75, "dimPrev": true, "lines": ["NO EXPERIENCE.", "NO CONTACTS.", "JUST HUNGER."], "gold": [2] },
+    { "t0": 5.0,  "t1": 6.5,  "style": "glitch", "day": [1, 30],   "delay": 0.5,  "lines": ["THE FIRST", "“NO.”"] },
+    { "t0": 6.5,  "t1": 9.0,  "style": "rise",   "day": [30, 31],  "countDur": 0.25, "delay": 0.3, "lines": ["SHOWED UP", "ANYWAY."], "gold": [1] },
+    { "t0": 9.0,  "t1": 11.0, "style": "impact", "day": [31, 100], "lines": ["THE FIRST", "BIG WIN."], "gold": [1] },
+    { "t0": 11.0, "t1": 13.5, "style": "reveal", "day": [100, 1000], "delay": 0.5, "lines": ["MENTORING", "THE NEXT", "FRESHER."], "gold": [2] },
+    { "t0": 13.5, "t1": 16.0, "style": "reveal", "stagger": 0.35, "lines": ["EVERY LEADER", "WAS ONCE A", "BEGINNER."], "gold": [2] },
+    { "t0": 16.0, "t1": 19.0, "style": "hero",   "day": [1000, 1], "countDur": 0.6, "delay": 0.65, "lines": ["YOURS", "STARTS NOW."], "gold": [1] },
+    { "t0": 19.0, "t1": 24.0, "style": "endcard", "url": "fortuneglobalorg.com" }
+  ],
+  "progress": {
+    "max": 1000,
+    "until": 19.0,
+    "marks": [
+      { "day": 1, "label": "DAY 1" },
+      { "day": 30, "label": "30" },
+      { "day": 100, "label": "100" },
+      { "day": 1000, "label": "1,000" }
+    ]
+  },
+  "flashes": [9.0, 16.0],
+  "washes": [9.0, 16.0],
+  "shockwaves": [9.0, 16.0, 19.0],
+  "shakes": [[9.0, 1.0], [16.0, 0.8]],
+  "anticipation": [[8.1, 8.9], [15.2, 15.95]],
+  "music": {
+    "bpm": 120,
+    "chords": {
+      "Dm": [38, [57, 62, 65, 69]],
+      "Bb": [34, [58, 62, 65, 70]],
+      "F": [41, [57, 60, 65, 69]],
+      "C": [36, [55, 60, 64, 67]],
+      "Fadd9": [41, [53, 57, 60, 65, 67, 72]]
+    },
+    "drone": [[0.0, 9.0, 73.42]],
+    "pads": [[0.0, 9.0, "Dm", 2.5], [9.0, 11.0, "Dm"], [11.0, 13.5, "Bb"], [13.5, 16.0, "F"],
+             [16.0, 17.5, "C", 7.0], [17.5, 19.0, "Bb", 7.0], [19.0, 24.0, "Fadd9", 6.0]],
+    "heartbeats": [0.0, 2.5, 3.25, 4.0],
+    "ticks": [[0.5, 2.5]],
+    "rolls": [[0.0, 0.05, "up"], [5.0, 0.45, "up"], [6.5, 0.25, "up"], [9.0, 0.45, "up"], [11.0, 0.45, "up"], [16.0, 0.6, "down"]],
+    "glitches": [5.5],
+    "whooshes": [2.5, 13.5],
+    "risers": [[6.8, 8.9], [15.0, 15.95]],
+    "impacts": [9.0, 16.0, [19.0, 1.4]],
+    "drums": [[9.0, 15.0], [16.0, 19.0]],
+    "bass": [[9.0, 11.0, "Dm"], [11.0, 13.5, "Bb"], [13.5, 15.0, "F"], [16.0, 17.5, "C"], [17.5, 19.0, "Bb"]],
+    "plucks": [[9.0, 11.0, "Dm"], [11.0, 13.5, "Bb"], [13.5, 15.0, "F"], [16.0, 17.5, "C"], [17.5, 19.0, "Bb"], [19.0, 23.0, "Fadd9", 1.0]],
+    "mutes": [[8.9, 9.0], [15.95, 16.0]],
+    "fade_out": 2.0
+  }
+}

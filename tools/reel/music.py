@@ -218,11 +218,32 @@ def bass_note(m, dur):
     return np.tanh(s * env * 1.5) * 0.6
 
 
-def drone(dur):
+def roll(dur, up=True, bell_hz=2349.0):
+    """Odometer-style tick roll for a counter, ending on a soft bell."""
+    n = int(dur * SR) + int(0.8 * SR)
+    out = np.zeros(n)
+    k, t = 0, 0.0
+    while t < dur:
+        x = t / dur
+        f = (1500 + 1800 * x) if up else (3300 - 1800 * x)
+        tt = tvec(0.02)
+        click = np.sin(2 * np.pi * f * tt) * np.exp(-tt / 0.003)
+        i = int(t * SR)
+        out[i : i + len(click)] += click * (0.5 + 0.5 * x)
+        t += 1 / 26 + 0.02 * (x if up else 1 - x)
+        k += 1
+    tt = tvec(0.8)
+    bell = (np.sin(2 * np.pi * bell_hz * tt) + 0.3 * np.sin(2 * np.pi * bell_hz * 2.01 * tt)) * np.exp(-tt / 0.25)
+    i = int(dur * SR)
+    out[i : i + len(bell)] += bell[: n - i] * 0.6
+    return out
+
+
+def drone(dur, root=55.0):
     t = tvec(dur)
-    a1 = np.sin(2 * np.pi * 55 * t) * 0.5
-    a2 = lp(saw(110, dur, harmonics=12, bright=3), 700) * 0.35
-    shimmer = np.sin(2 * np.pi * 880 * t) * (0.5 + 0.5 * np.sin(2 * np.pi * 0.7 * t)) * 0.03
+    a1 = np.sin(2 * np.pi * root * t) * 0.5
+    a2 = lp(saw(root * 2, dur, harmonics=12, bright=3), 700) * 0.35
+    shimmer = np.sin(2 * np.pi * root * 16 * t) * (0.5 + 0.5 * np.sin(2 * np.pi * 0.7 * t)) * 0.03
     env = adsr(len(t), 1.5, 0.4)
     return (a1 + a2 + shimmer) * env
 
@@ -234,9 +255,14 @@ def render(cfg):
     dur = cfg["duration"]
     mix = Mix(dur)
     beat = 60.0 / mc["bpm"]
+    # a video can define its own chords: {"Dm": [bass_midi, [pad_midis...]]}
+    CHORDS.update({k: (v[0], v[1]) for k, v in mc.get("chords", {}).items()})
 
     for s in mc.get("drone", []):
-        mix.add(s[0], drone(s[1] - s[0]), gain=0.5, send=0.25)
+        mix.add(s[0], drone(s[1] - s[0], s[2] if len(s) > 2 else 55.0), gain=0.5, send=0.25)
+    for s in mc.get("rolls", []):
+        start, length, direction = s[0], s[1], (s[2] if len(s) > 2 else "up")
+        mix.add(start, roll(length, up=(direction == "up")), gain=0.3, send=0.3)
     for s in mc.get("pads", []):
         start, end, chord = s[:3]
         for v, p in pad(chord, end - start + 0.6, bright=s[3] if len(s) > 3 else 5.0):
