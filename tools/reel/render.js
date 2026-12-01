@@ -47,7 +47,7 @@ const path = require('path');
     '-c:v', 'libx264', '-preset', 'slow', '-crf', '22', '-pix_fmt', 'yuv420p', '-profile:v', 'high',
     '-r', String(cfg.fps), '-g', String(cfg.fps * 2),
     // -14 LUFS for Reels/Shorts; the limiter keeps true peaks under -1 dBFS after AAC.
-    '-af', 'loudnorm=I=-14:TP=-2:LRA=11,aresample=48000,alimiter=limit=0.7:attack=1:release=50:level=false',
+    '-af', 'loudnorm=I=-14:TP=-2:LRA=11,aresample=48000,alimiter=limit=0.6:attack=0.5:release=40:level=false',
     '-c:a', 'aac', '-b:a', '192k',
     '-shortest', '-movflags', '+faststart', out,
   ], { stdio: ['pipe', 'inherit', 'inherit'] });

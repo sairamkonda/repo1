@@ -10,6 +10,7 @@
 | 001 | Dream Bigger (cinematic, HeyGen; not used again) | Motivation | `videos/001-dream-bigger` |
 | 002 | Start Today | Motivation | `videos/002-start-today` |
 | 003 | Day One (plan idea #002) | Growth path | `videos/003-day-one` |
+| 004 | YOU 2.0, Update Available (new concept) | Motivation | `videos/004-you-2-0` |
 
 Videos from 002 on are made for free with `tools/reel`.
 

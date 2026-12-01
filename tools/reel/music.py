@@ -239,6 +239,39 @@ def roll(dur, up=True, bell_hz=2349.0):
     return out
 
 
+def chime():
+    """Two-tone notification chime."""
+    t = tvec(1.0)
+    out = np.zeros_like(t)
+    for off, f in ((0.0, 1318.5), (0.12, 1975.5)):
+        tt = np.clip(t - off, 0, None)
+        out += np.where(t >= off, (np.sin(2 * np.pi * f * tt) + 0.25 * np.sin(4 * np.pi * f * tt)) * np.exp(-tt / 0.3), 0)
+    return out * 0.5
+
+
+def buzz():
+    """Two short low 'error' buzzes."""
+    t = tvec(0.5)
+    sq = np.sign(np.sin(2 * np.pi * 98 * t))
+    gate = ((t < 0.13) | ((t > 0.2) & (t < 0.33))).astype(float)
+    return lp(sq * gate, 1800) * 0.45
+
+
+def ui_click():
+    t = tvec(0.03)
+    return (hp(RNG.standard_normal(len(t)), 3000) * np.exp(-t / 0.002) * 0.6
+            + np.sin(2 * np.pi * 1700 * t) * np.exp(-t / 0.004))
+
+
+def blip(m, up=True):
+    """Short pitched UI blip that glides up (install) or down (uninstall)."""
+    t = tvec(0.3)
+    f0 = hz(m)
+    f = f0 * 2 ** (((-3 + 3 * np.minimum(t / 0.06, 1)) if up else (3 - 3 * np.minimum(t / 0.06, 1))) / 12)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    return (np.sin(ph) + 0.3 * np.sin(2 * ph)) * np.exp(-t / 0.09) * 0.55
+
+
 def drone(dur, root=55.0):
     t = tvec(dur)
     a1 = np.sin(2 * np.pi * root * t) * 0.5
@@ -260,6 +293,14 @@ def render(cfg):
 
     for s in mc.get("drone", []):
         mix.add(s[0], drone(s[1] - s[0], s[2] if len(s) > 2 else 55.0), gain=0.5, send=0.25)
+    for t in mc.get("chimes", []):
+        mix.add(t, chime(), gain=0.6, send=0.4)
+    for t in mc.get("buzzes", []):
+        mix.add(t, buzz(), gain=0.6, send=0.2)
+    for t in mc.get("clicks", []):
+        mix.add(t, ui_click(), gain=0.7, send=0.1)
+    for s in mc.get("blips", []):
+        mix.add(s[0], blip(s[1], up=(len(s) < 3 or s[2] == "up")), gain=0.5, pan=0.15, send=0.35)
     for s in mc.get("rolls", []):
         start, length, direction = s[0], s[1], (s[2] if len(s) > 2 else "up")
         mix.add(start, roll(length, up=(direction == "up")), gain=0.3, send=0.3)

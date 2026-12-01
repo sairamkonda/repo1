@@ -16,7 +16,9 @@ It needs `ffmpeg`, plus Playwright's Chromium, which is preinstalled in Claude c
 3. Render: `node render.js <reel.json> <out.mp4>`. 24 s takes about 2 minutes.
 
 ## Scene styles
-`reveal`, `clock`, `glitch`, `flicker`, `dim`, `impact`, `strike` (set `"strike": <line index>`), `rise`, `slam`, `hero`, `endcard`.
+`reveal`, `clock`, `glitch`, `flicker`, `dim`, `impact`, `strike` (set `"strike": <line index>`), `rise`, `slam`, `hero`, `complete`, `endcard`.
+Interface scenes (see `videos/004-you-2-0/reel.json`): `dialog` (pop-up with an animated cursor and click), `terminal` (uninstall list), `install` (percentage plus skills).
+Optional extras: `"day": [from, to]` counter, `"progress"` journey bar, `"grid": true` dot background, `"dropAt"` (seconds) for when the music drops.
 Use `"gold": [i]` to make line `i` gold.
 
 ## Files
