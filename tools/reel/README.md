@@ -18,6 +18,8 @@ It needs `ffmpeg`, plus Playwright's Chromium, which is preinstalled in Claude c
 ## Scene styles
 `reveal`, `clock`, `glitch`, `flicker`, `dim`, `impact`, `strike` (set `"strike": <line index>`), `rise`, `slam`, `hero`, `complete`, `endcard`.
 Interface scenes (see `videos/004-you-2-0/reel.json`): `dialog` (pop-up with an animated cursor and click), `terminal` (uninstall list), `install` (percentage plus skills).
+Chat scene (see `videos/005-features-tell-trust-sells/reel.json`): `chat` shows a phone conversation. Each message has `from` (`me`/`them`), `text` or a `list`, an optional `typing` lead-in in seconds and `hit` for the key reply. Add `stamp` and `caption` (wrap a word in `*` to highlight it) for the verdict, and set `accent` to `cold` or `gold`.
+Message sounds in `music`: `sends`, `recvs`, `typing`, `kachings`, `womps` and `thumps`.
 Optional extras: `"day": [from, to]` counter, `"progress"` journey bar, `"grid": true` dot background, `"dropAt"` (seconds) for when the music drops.
 Use `"gold": [i]` to make line `i` gold.
 

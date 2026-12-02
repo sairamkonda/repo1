@@ -1,0 +1,69 @@
+{
+  "title": "Features Tell, Trust Sells",
+  "duration": 27.0,
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "dropAt": 15.0,
+  "scenes": [
+    { "t0": 0.0, "t1": 2.6, "style": "reveal", "stagger": 0.55,
+      "lines": ["SAME CUSTOMER.", "SAME PRODUCT.", "TWO SALESPEOPLE."], "gold": [2] },
+
+    { "t0": 2.6, "t1": 9.2, "style": "chat", "tag": "SALESPERSON A", "accent": "cold", "contact": "Rahul",
+      "messages": [
+        { "t": 0.3, "from": "me", "text": "Hi sir! Our new credit card has:" },
+        { "t": 0.9, "from": "me", "list": ["Zero joining fee", "5% cashback", "Lounge access", "Reward points", "Easy EMI", "50+ offers"], "step": 0.14 },
+        { "t": 2.2, "from": "me", "text": "Interested?? 🙏🙏" },
+        { "t": 3.9, "from": "them", "text": "Not interested.", "typing": 1.1 }
+      ],
+      "stamp": { "t": 4.4, "text": "REJECTED" },
+      "caption": { "t": 4.7, "text": "PITCHED THE *PRODUCT*" } },
+
+    { "t0": 9.2, "t1": 17.5, "style": "chat", "tag": "SALESPERSON B", "accent": "gold", "contact": "Rahul",
+      "messages": [
+        { "t": 0.3, "from": "me", "text": "Hi Rahul! You travel for work a lot, right?" },
+        { "t": 1.6, "from": "them", "text": "Every week 😩", "typing": 0.6 },
+        { "t": 2.2, "from": "me", "text": "What's the most annoying part?" },
+        { "t": 3.3, "from": "them", "text": "Airport queues. And the bills.", "typing": 0.6 },
+        { "t": 4.0, "from": "me", "text": "This card fixes both: free lounge access + cashback on every trip ✈️" },
+        { "t": 5.8, "from": "them", "text": "Where do I sign? 😄", "typing": 0.9, "hit": true }
+      ],
+      "stamp": { "t": 6.3, "text": "SOLD" },
+      "caption": { "t": 6.5, "text": "ASKED ABOUT *RAHUL*" } },
+
+    { "t0": 17.5, "t1": 20.0, "style": "impact", "stagger": 0.4, "lines": ["FEATURES TELL.", "TRUST SELLS."], "gold": [1] },
+    { "t0": 20.0, "t1": 22.5, "style": "rise", "stagger": 0.5, "lines": ["LISTEN FIRST.", "PITCH SECOND."], "gold": [0] },
+    { "t0": 22.5, "t1": 27.0, "style": "endcard", "url": "fortuneglobalorg.com" }
+  ],
+  "flashes": [15.0, 18.0],
+  "washes": [15.0],
+  "shockwaves": [15.0, 18.0, 22.5],
+  "shakes": [[7.0, 0.45], [15.0, 0.6], [15.5, 0.35], [18.0, 0.5]],
+  "music": {
+    "bpm": 120,
+    "drone": [[0.0, 9.4, 55.0]],
+    "pads": [[0.0, 2.6, "Am", 2.0], [2.6, 9.2, "Am", 2.5], [9.2, 11.2, "F", 4.0], [11.2, 13.2, "C", 4.5], [13.2, 14.9, "G", 5.5],
+             [15.0, 16.0, "C", 7.0], [16.0, 17.0, "G"], [17.0, 18.0, "Am"], [18.0, 19.0, "F", 6.5], [19.0, 20.0, "C"],
+             [20.0, 21.0, "G"], [21.0, 22.0, "Am"], [22.0, 22.5, "G", 6.5], [22.5, 27.0, "Cadd9", 6.0]],
+    "thumps": [0.0, 0.55, 1.1],
+    "ticks": [[12.2, 14.9]],
+    "whooshes": [2.6, 9.2, 20.0],
+    "sends": [2.9, 3.5, 4.8, 9.5, 11.4, 13.2],
+    "blips": [[3.5, 72, "up"], [3.64, 74, "up"], [3.78, 76, "up"], [3.92, 77, "up"], [4.06, 79, "up"], [4.2, 81, "up"]],
+    "typing": [[5.4, 6.5], [10.2, 10.8], [11.9, 12.5], [14.1, 14.9]],
+    "recvs": [6.5, 10.8, 12.5, 15.0],
+    "womps": [6.55],
+    "kachings": [15.5],
+    "risers": [[13.2, 14.9]],
+    "impacts": [[7.0, 0.5], 15.0, [22.5, 1.4]],
+    "stabs": [[18.0, "C"]],
+    "drums": [[15.0, 22.5]],
+    "bass": [[11.2, 13.2, "C"], [13.2, 14.9, "G"], [15.0, 16.0, "C"], [16.0, 17.0, "G"], [17.0, 18.0, "Am"], [18.0, 19.0, "F"], [19.0, 20.0, "C"],
+             [20.0, 21.0, "G"], [21.0, 22.0, "Am"], [22.0, 22.5, "G"]],
+    "plucks": [[2.6, 9.2, "Am", 1.0], [9.2, 11.2, "F"], [11.2, 13.2, "C"], [13.2, 14.9, "G", 0.25],
+               [15.0, 16.0, "C"], [16.0, 17.0, "G"], [17.0, 18.0, "Am"], [18.0, 19.0, "F"], [19.0, 20.0, "C"],
+               [20.0, 21.0, "G"], [21.0, 22.0, "Am"], [22.0, 22.5, "G"], [22.5, 26.0, "Cadd9", 1.0]],
+    "mutes": [[14.9, 15.0]],
+    "fade_out": 2.0
+  }
+}

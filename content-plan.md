@@ -11,6 +11,7 @@
 | 002 | Start Today | Motivation | `videos/002-start-today` |
 | 003 | Day One (plan idea #002) | Growth path | `videos/003-day-one` |
 | 004 | YOU 2.0, Update Available (new concept) | Motivation | `videos/004-you-2-0` |
+| 005 | Features Tell, Trust Sells (plan idea #004, chat format) | Sales tips | `videos/005-features-tell-trust-sells` |
 
 Videos from 002 on are made for free with `tools/reel`.
 

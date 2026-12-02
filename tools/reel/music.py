@@ -272,6 +272,65 @@ def blip(m, up=True):
     return (np.sin(ph) + 0.3 * np.sin(2 * ph)) * np.exp(-t / 0.09) * 0.55
 
 
+def send_pop():
+    """Outgoing message: a quick upward swoosh-pop."""
+    t = tvec(0.25)
+    f = 520 * 2 ** (0.9 * np.minimum(t / 0.07, 1))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    tone = np.sin(ph) * np.exp(-t / 0.05)
+    air = bp(RNG.standard_normal(len(t)), 1500, 6000) * np.exp(-t / 0.03) * 0.25
+    return (tone + air) * 0.6
+
+
+def recv_pop():
+    """Incoming message: two soft rising notes."""
+    t = tvec(0.45)
+    out = np.zeros_like(t)
+    for off, f in ((0.0, 784.0), (0.07, 1174.7)):
+        tt = np.clip(t - off, 0, None)
+        out += np.where(t >= off, (np.sin(2 * np.pi * f * tt) + 0.2 * np.sin(4 * np.pi * f * tt)) * np.exp(-tt / 0.08), 0)
+    return out * 0.5
+
+
+def typing(dur):
+    """Soft, uneven keyboard taps."""
+    r = np.random.default_rng(int(dur * 1000) + 5)
+    out = np.zeros(int((dur + 0.1) * SR))
+    t = 0.0
+    while t < dur:
+        tt = tvec(0.03)
+        tap = (hp(r.standard_normal(len(tt)), 2000) * np.exp(-tt / 0.003) * 0.5
+               + np.sin(2 * np.pi * r.uniform(500, 900) * tt) * np.exp(-tt / 0.006) * 0.4)
+        i = int(t * SR)
+        out[i : i + len(tap)] += tap * r.uniform(0.6, 1.0)
+        t += r.uniform(0.06, 0.13)
+    return out
+
+
+def kaching():
+    """Cash-register 'sold' bell: two mechanical clicks, then a bright ring."""
+    t = tvec(1.6)
+    out = np.zeros_like(t)
+    for off in (0.0, 0.045):
+        tt = np.clip(t - off, 0, None)
+        out += np.where(t >= off, hp(RNG.standard_normal(len(t)), 2500) * np.exp(-tt / 0.006), 0) * 0.5
+    tt = np.clip(t - 0.07, 0, None)
+    bell = np.zeros_like(t)
+    for f, a, d in ((1568.0, 1.0, 0.9), (2101.0, 0.7, 0.7), (2637.0, 0.5, 0.6), (3951.0, 0.35, 0.4), (5274.0, 0.2, 0.25)):
+        bell += a * np.sin(2 * np.pi * f * tt) * np.exp(-tt / d)
+    out += np.where(t >= 0.07, bell, 0) * 0.45 * (1 + 0.15 * np.sin(2 * np.pi * 6 * t))
+    return out
+
+
+def womp():
+    """Falling low tone for a rejection."""
+    t = tvec(0.7)
+    f = 220 * 2 ** (-np.minimum(t / 0.5, 1))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    s = np.sin(ph) + 0.5 * np.sin(2 * ph) + 0.25 * np.sin(3 * ph)
+    return lp(s, 1200) * adsr(len(t), 0.01, 0.2) * np.exp(-t / 0.35) * 0.6
+
+
 def drone(dur, root=55.0):
     t = tvec(dur)
     a1 = np.sin(2 * np.pi * root * t) * 0.5
@@ -301,6 +360,18 @@ def render(cfg):
         mix.add(t, ui_click(), gain=0.7, send=0.1)
     for s in mc.get("blips", []):
         mix.add(s[0], blip(s[1], up=(len(s) < 3 or s[2] == "up")), gain=0.5, pan=0.15, send=0.35)
+    for t in mc.get("sends", []):
+        mix.add(t, send_pop(), gain=0.5, pan=0.2, send=0.25)
+    for t in mc.get("recvs", []):
+        mix.add(t, recv_pop(), gain=0.55, pan=-0.2, send=0.3)
+    for s in mc.get("typing", []):
+        mix.add(s[0], typing(s[1] - s[0]), gain=0.3, pan=-0.25, send=0.1)
+    for t in mc.get("kachings", []):
+        mix.add(t, kaching(), gain=0.7, send=0.45)
+    for t in mc.get("womps", []):
+        mix.add(t, womp(), gain=0.75, send=0.3)
+    for t in mc.get("thumps", []):
+        mix.add(t, lp(kick(0.8), 2500), gain=0.7, send=0.45)
     for s in mc.get("rolls", []):
         start, length, direction = s[0], s[1], (s[2] if len(s) > 2 else "up")
         mix.add(start, roll(length, up=(direction == "up")), gain=0.3, send=0.3)
