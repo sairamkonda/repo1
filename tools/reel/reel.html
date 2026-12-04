@@ -790,6 +790,18 @@ function chatCaption(text, cy, lt, acc) {
   ctx.restore();
 }
 
+function tagChip(text, cy, color, local) {
+  ctx.save();
+  ctx.font = '800 38px Montserrat'; ctx.letterSpacing = '8px';
+  const cw = ctx.measureText(text).width + 104;
+  ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.beginPath(); ctx.roundRect(W / 2 - cw / 2, cy - 38, cw, 76, 38); ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = color; ctx.stroke();
+  ctx.fillStyle = color; ctx.beginPath(); ctx.arc(W / 2 - cw / 2 + 40, cy, 10 + 2 * Math.sin(local * 6), 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, W / 2 - cw / 2 + 66, cy + 2);
+  ctx.restore();
+}
+
 function chat(sc, t) {
   const local = t - sc.t0, dur = sc.t1 - sc.t0;
   const acc = CHAT_ACC[sc.accent || 'gold'];
@@ -802,15 +814,7 @@ function chat(sc, t) {
   ctx.globalAlpha = a;
   ctx.translate(160 * (1 - inQ) - 220 * inCubic(exitQ), 0);
 
-  // who is selling: tag chip above the phone
-  ctx.font = '800 38px Montserrat'; ctx.letterSpacing = '8px';
-  const tw = ctx.measureText(sc.tag).width, cw = tw + 104, cy0 = 300;
-  ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.beginPath(); ctx.roundRect(W / 2 - cw / 2, cy0 - 38, cw, 76, 38); ctx.fill();
-  ctx.lineWidth = 3; ctx.strokeStyle = acc.tag; ctx.stroke();
-  ctx.fillStyle = acc.tag; ctx.beginPath(); ctx.arc(W / 2 - cw / 2 + 40, cy0, 10 + 2 * Math.sin(local * 6), 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText(sc.tag, W / 2 - cw / 2 + 66, cy0 + 2);
-
+  tagChip(sc.tag, 300, acc.tag, local);  // who is selling
   panel(x, top, w, bot - top, 44, null);
 
   // header: back arrow, avatar, name, status, menu dots
@@ -891,6 +895,176 @@ function chat(sc, t) {
   ctx.restore();
 }
 
+// ---------- workout: every rejection is a rep (barbell, quote card, rep counter) ----------
+
+const BAR = { cy: 880, half: 450, collar: 130, plateW: 40, plateGap: 4, plateH: [300, 300, 270, 270, 240, 240] };
+
+function repsDone(sc, local) { let n = 0; for (const r of sc.reps) if (local >= r) n++; return n; }
+function repGap(sc, k) { return k + 1 < sc.reps.length ? sc.reps[k + 1] - sc.reps[k] : 0.5; }
+
+function barLift(sc, local) {
+  let y = 0;
+  sc.reps.forEach((r, k) => {  // each rep peaks on its count
+    const iv = repGap(sc, k), d = Math.min(0.42, 0.9 * iv), amp = 75 * Math.sqrt(Math.min(1, iv / 0.42));
+    const x = (local - (r - d / 2)) / d;
+    if (x > 0 && x < 1) y -= amp * Math.sin(Math.PI * x);
+  });
+  if (sc.yes) y -= 150 * outBack(clamp((local - sc.yes.t) / 0.45));  // overhead, and hold
+  return y;
+}
+
+function drawBarbell(sc, local) {
+  const cx = W / 2, cy = BAR.cy + barLift(sc, local);
+  const gold = sc.yes ? clamp((local - sc.yes.t) / 0.15) : 0;
+  ctx.save();
+  if (gold > 0) {
+    const rg = ctx.createRadialGradient(cx, cy, 0, cx, cy, 520);
+    rg.addColorStop(0, `rgba(255,190,90,${0.4 * gold})`); rg.addColorStop(1, 'rgba(255,190,90,0)');
+    ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = rg; ctx.fillRect(cx - 520, cy - 520, 1040, 1040);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  // bar: thin shaft between the collars, thicker sleeves outside
+  const steel = (h) => { const g = ctx.createLinearGradient(0, cy - h / 2, 0, cy + h / 2); g.addColorStop(0, '#EEF2F8'); g.addColorStop(0.5, '#A9B3C4'); g.addColorStop(1, '#5D6779'); return g; };
+  ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 10;
+  ctx.fillStyle = steel(18); ctx.beginPath(); ctx.roundRect(cx - BAR.collar, cy - 9, BAR.collar * 2, 18, 9); ctx.fill();
+  for (const s of [-1, 1]) {
+    ctx.fillStyle = steel(28); ctx.beginPath(); ctx.roundRect(s > 0 ? cx + BAR.collar : cx - BAR.half, cy - 14, BAR.half - BAR.collar, 28, 8); ctx.fill();
+    ctx.fillStyle = steel(76); ctx.beginPath(); ctx.roundRect(cx + s * BAR.collar - 10, cy - 38, 20, 76, 6); ctx.fill();
+  }
+  ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  // knurl marks on the shaft
+  ctx.fillStyle = 'rgba(40,48,64,0.35)';
+  for (let k = -9; k <= 9; k++) ctx.fillRect(cx + k * 14 - 1, cy - 7, 2, 14);
+  // plates: one pair per early rep, "NO" printed on each
+  const n = Math.min(BAR.plateH.length, sc.reps.length);
+  for (let k = 0; k < n; k++) {
+    const at = sc.reps[k] - 0.28;
+    if (local < at) break;
+    const q = outCubic(clamp((local - at) / 0.14));
+    const h = BAR.plateH[k];
+    for (const s of [-1, 1]) {
+      const inner = BAR.collar + 14 + k * (BAR.plateW + BAR.plateGap) + (1 - q) * 90;
+      const x = s > 0 ? cx + inner : cx - inner - BAR.plateW;
+      ctx.save();
+      ctx.globalAlpha *= q;
+      ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 6;
+      ctx.beginPath(); ctx.roundRect(x, cy - h / 2, BAR.plateW, h, 9);
+      const pg = ctx.createLinearGradient(x, 0, x + BAR.plateW, 0);
+      pg.addColorStop(0, '#5E1D22'); pg.addColorStop(0.5, '#8E2A2A'); pg.addColorStop(1, '#4A161B');
+      ctx.fillStyle = pg; ctx.fill();
+      ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      if (gold > 0) { ctx.globalAlpha *= gold; ctx.fillStyle = goldFill(x, x + BAR.plateW, cy - h / 2, cy + h / 2); ctx.fill(); ctx.globalAlpha /= gold; }
+      ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.stroke();
+      ctx.strokeStyle = gold > 0.5 ? 'rgba(26,18,6,0.45)' : 'rgba(255,120,95,0.75)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect(x + 7, cy - h / 2 + 16, BAR.plateW - 14, h - 32, 5); ctx.stroke();
+      ctx.translate(x + BAR.plateW / 2, cy); ctx.rotate(-Math.PI / 2);
+      ctx.font = '800 26px Montserrat'; ctx.letterSpacing = '8px'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = gold > 0.5 ? '#1A1206' : '#FFE1DA';
+      ctx.fillText('NO', 3, 1);
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+
+function quoteCard(text, cy, a, scale, dx, gold) {
+  if (a <= 0) return;
+  ctx.save();
+  ctx.globalAlpha *= a;
+  ctx.font = CHAT_FONT(52, 700); ctx.letterSpacing = '0px';
+  const s = `“${text}”`, tw = ctx.measureText(s).width;
+  const w = Math.min(W - 140, tw + 120), h = 120, x = W / 2 - w / 2 + dx, y = cy - h / 2;
+  ctx.translate(W / 2 + dx, cy); ctx.scale(scale, scale); ctx.translate(-W / 2 - dx, -cy);
+  ctx.shadowColor = gold ? 'rgba(247,160,40,0.7)' : 'rgba(0,0,0,0.5)'; ctx.shadowBlur = gold ? 46 : 30;
+  ctx.fillStyle = 'rgba(13,21,42,0.94)'; ctx.beginPath(); ctx.roundRect(x, y, w, h, [30, 30, 30, 8]); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.lineWidth = 3; ctx.strokeStyle = gold ? C.gold2 : 'rgba(232,69,44,0.75)'; ctx.stroke();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = gold ? goldFill(x, x + w, y, y + h) : '#FFFFFF';
+  ctx.fillText(s, W / 2 + dx, cy + 3, w - 60);
+  ctx.restore();
+}
+
+function repCounter(sc, local) {
+  const n = repsDone(sc, local);
+  const yesQ = sc.yes ? clamp((local - sc.yes.t) / 0.4) : 0;
+  const labelY = sc.labelY || 1150, base = labelY + 40 + 250 * CAP;
+  ctx.save();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.font = '800 46px Montserrat'; ctx.letterSpacing = '18px';
+  ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 16;
+  ctx.fillText(yesQ > 0 ? `REP ${sc.reps.length + 1}` : 'REP', W / 2 + 9, labelY);
+  const txt = yesQ > 0 ? sc.yes.word : String(n).padStart(2, '0');
+  const last = n ? sc.reps[n - 1] : -9;
+  const size = yesQ > 0 ? 300 : 250;
+  const pop = yesQ > 0 ? 0.4 + 0.6 * outBack(yesQ) : 1 + 0.12 * Math.exp(-(local - last) / 0.08);
+  ctx.font = `${size}px Anton`; ctx.letterSpacing = '4px';
+  const w = ctx.measureText(txt).width, mid = base - size * CAP / 2;
+  ctx.translate(W / 2, mid); ctx.scale(pop, pop); ctx.translate(-W / 2, -mid);
+  ctx.shadowColor = 'rgba(247,160,40,0.7)'; ctx.shadowBlur = yesQ > 0 ? 80 : 50;
+  ctx.fillStyle = goldFill(W / 2 - w / 2, W / 2 + w / 2, base - size * CAP, base);
+  ctx.fillText(txt, W / 2 + 2, base + (yesQ > 0 ? (300 - 250) * CAP / 2 : 0));
+  ctx.restore();
+}
+
+function workout(sc, t) {
+  const local = t - sc.t0, dur = sc.t1 - sc.t0;
+  const exitQ = clamp((local - (dur - 0.2)) / 0.2);
+  const a = clamp(local / 0.2) * (1 - exitQ);
+  if (a <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.translate(0, -30 * inCubic(exitQ));
+  tagChip(sc.header, 300, C.gold2, local);
+
+  // the customer's line: each "no" drops onto the bar when the rep counts
+  const n = repsDone(sc, local), qy = sc.quoteY || 540;
+  const yesQuote = sc.yes && local >= sc.yes.quoteAt;
+  if (yesQuote) {
+    const q = clamp((local - sc.yes.quoteAt) / 0.25);
+    const up = sc.yes ? 90 * outCubic(clamp((local - sc.yes.t + 0.1) / 0.4)) : 0;  // make room for the lifted bar
+    quoteCard(sc.yes.quote, qy - up, q, 0.85 + 0.15 * outBack(q), 0, true);
+  } else {
+    if (n > 0 && repGap(sc, n - 1) >= 0.4) {  // previous line sinks into the bar
+      const e = clamp((local - sc.reps[n - 1]) / 0.22);
+      if (e < 1) quoteCard(sc.quotes[(n - 1) % sc.quotes.length], qy + 220 * inCubic(e), 1 - e, 1 - 0.4 * e, 0, false);
+    }
+    if (n < sc.reps.length) {
+      const appear = n ? sc.reps[n - 1] + 0.12 : 0.3;
+      const lt = local - appear;
+      const fast = n > 0 && repGap(sc, n - 1) < 0.4;
+      const dx = fast ? (hash(n * 3.1) - 0.5) * 24 : 0;
+      if (lt >= 0 || fast) quoteCard(sc.quotes[n % sc.quotes.length], qy, fast ? 0.9 : clamp(lt / 0.12), fast ? 1 : 0.9 + 0.1 * outBack(clamp(lt / 0.2)), dx, false);
+    }
+  }
+  drawBarbell(sc, local);
+  repCounter(sc, local);
+  ctx.restore();
+}
+
+function confetti(t) {
+  const cols = [C.gold1, C.gold2, C.orange, C.blue, C.green, '#FFFFFF'];
+  for (const tb of CFG.confetti || []) {
+    const d = t - tb; if (d < 0 || d > 2.6) continue;
+    const r = rng(Math.round(tb * 100) + 11);
+    ctx.save();
+    for (let i = 0; i < 140; i++) {
+      const ang = -Math.PI / 2 + (r() - 0.5) * 2.4, sp = 900 + r() * 1300;
+      const vx = Math.cos(ang) * sp, vy = Math.sin(ang) * sp;
+      const drag = Math.exp(-1.6 * d), dist = (1 - drag) / 1.6;
+      const x = W / 2 + vx * dist + 40 * Math.sin(d * 5 + i);
+      const y = 860 + vy * dist + 0.5 * 1500 * d * d;
+      const rot = r() * 6.28 + d * (4 + r() * 8);
+      const w = 12 + r() * 10, h = 22 + r() * 14;
+      ctx.globalAlpha = clamp((2.6 - d) / 0.6);
+      ctx.fillStyle = cols[i % cols.length];
+      ctx.setTransform(Math.cos(rot), Math.sin(rot), -Math.sin(rot) * Math.abs(Math.cos(d * 7 + i)), Math.cos(rot) * Math.abs(Math.cos(d * 7 + i)), x, y);
+      ctx.fillRect(-w / 2, -h / 2, w, h);
+    }
+    ctx.restore();
+  }
+}
+
 function sceneAt(t) { return CFG.scenes.find(s => t >= s.t0 && t < s.t1) || CFG.scenes[CFG.scenes.length - 1]; }
 
 function drawScene(sc, t) {
@@ -906,6 +1080,7 @@ function drawScene(sc, t) {
   if (sc.style === 'terminal') return terminal(sc, t);
   if (sc.style === 'install') return install(sc, t);
   if (sc.style === 'chat') return chat(sc, t);
+  if (sc.style === 'workout') return workout(sc, t);
   if (sc.style === 'complete') drawComplete(sc, local, exitQ);
 
   if (sc.style === 'clock') {
@@ -1155,6 +1330,7 @@ function frame(t, frameIdx, mime = 'image/jpeg', q = 0.95) {
   drawScene(sc, t);
   ctx.restore();
   anticipation(t);
+  confetti(t);
   vignette();
   progressBar(t);
   overlays(t);

@@ -331,6 +331,19 @@ def womp():
     return lp(s, 1200) * adsr(len(t), 0.01, 0.2) * np.exp(-t / 0.35) * 0.6
 
 
+def clank(weight=1.0, semis=0.0):
+    """Barbell plates knocking: a short metallic ring, a hit and a low thud (weight scales the thud)."""
+    t = tvec(0.6)
+    k = 2 ** (semis / 12)
+    ring = np.zeros_like(t)
+    for f, a, d in ((523.0, 1.0, 0.12), (1187.0, 0.6, 0.09), (1873.0, 0.45, 0.07), (2731.0, 0.3, 0.05), (3917.0, 0.2, 0.03)):
+        ring += a * np.sin(2 * np.pi * f * k * t + RNG.uniform(0, 6.28)) * np.exp(-t / d)
+    hit = hp(RNG.standard_normal(len(t)), 1500) * np.exp(-t / 0.008) * 0.6
+    f = 50 + 60 * np.exp(-t / 0.03)
+    thud = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.12)
+    return (ring * 0.35 + hit + thud * 0.9 * weight) * 0.7
+
+
 def drone(dur, root=55.0):
     t = tvec(dur)
     a1 = np.sin(2 * np.pi * root * t) * 0.5
@@ -370,6 +383,9 @@ def render(cfg):
         mix.add(t, kaching(), gain=0.7, send=0.45)
     for t in mc.get("womps", []):
         mix.add(t, womp(), gain=0.75, send=0.3)
+    for s in mc.get("clanks", []):
+        t, g, w, st = (s, 1.0, 1.0, 0.0) if not isinstance(s, list) else (list(s) + [1.0, 1.0, 0.0][len(s) - 1 :])
+        mix.add(t, clank(w, st), gain=0.6 * g, pan=0.1, send=0.3)
     for t in mc.get("thumps", []):
         mix.add(t, lp(kick(0.8), 2500), gain=0.7, send=0.45)
     for s in mc.get("rolls", []):

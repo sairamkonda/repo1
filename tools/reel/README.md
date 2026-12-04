@@ -20,6 +20,7 @@ It needs `ffmpeg`, plus Playwright's Chromium, which is preinstalled in Claude c
 Interface scenes (see `videos/004-you-2-0/reel.json`): `dialog` (pop-up with an animated cursor and click), `terminal` (uninstall list), `install` (percentage plus skills).
 Chat scene (see `videos/005-features-tell-trust-sells/reel.json`): `chat` shows a phone conversation. Each message has `from` (`me`/`them`), `text` or a `list`, an optional `typing` lead-in in seconds and `hit` for the key reply. Add `stamp` and `caption` (wrap a word in `*` to highlight it) for the verdict, and set `accent` to `cold` or `gold`.
 Message sounds in `music`: `sends`, `recvs`, `typing`, `kachings`, `womps` and `thumps`.
+Workout scene (see `videos/006-every-no-is-a-rep/reel.json`): `workout` shows a barbell that gains a NO plate on each early rep, a rejection quote card and a rep counter. It takes `reps` (times), `quotes`, and `yes` with `quoteAt`, `t`, `quote` and `word` for the final rep. Use `"confetti": [t]` for a gold burst, and `clanks` (`[t, gain, weight, semitones]`) for rep sounds.
 Optional extras: `"day": [from, to]` counter, `"progress"` journey bar, `"grid": true` dot background, `"dropAt"` (seconds) for when the music drops.
 Use `"gold": [i]` to make line `i` gold.
 
