@@ -1,0 +1,75 @@
+{
+  "title": "Two Doors",
+  "duration": 25.5,
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "dropAt": 10.0,
+  "scenes": [
+    { "t0": 0.0, "t1": 2.4, "style": "reveal", "stagger": 0.6, "lines": ["TWO DOORS.", "ONE CHOICE."], "gold": [1] },
+
+    { "t0": 2.4, "t1": 5.4, "style": "doors", "labels": ["JUST A JOB", "YOUR OWN TERMS"],
+      "open": { "door": 0, "t": 1.7, "dur": 0.8 }, "zoom": { "door": 0, "t": 2.55, "dur": 0.45 } },
+
+    { "t0": 5.4, "t1": 8.6, "style": "loop", "header": "DOOR 1 · JUST A JOB",
+      "nodes": ["WAKE UP", "COMMUTE", "WORK", "SLEEP"], "years": 40, "lapsEnd": 12, "caption": "SAME DAY. ON REPEAT." },
+
+    { "t0": 8.6, "t1": 10.0, "style": "doors", "instant": true, "labels": ["JUST A JOB", "YOUR OWN TERMS"],
+      "dim": 0, "strikeAt": 0.1, "glowRise": true,
+      "open": { "door": 1, "t": 0.5, "dur": 0.5 }, "zoom": { "door": 1, "t": 0.95, "dur": 0.45 } },
+
+    { "t0": 10.0, "t1": 15.0, "style": "path", "header": "DOOR 2 · YOUR OWN TERMS",
+      "steps": [
+        { "t": 0.5,  "text": "LEARN" },
+        { "t": 1.25, "text": "EARN" },
+        { "t": 2.0,  "text": "LEAD" },
+        { "t": 2.75, "text": "MENTOR" },
+        { "t": 3.5,  "text": "ENTREPRENEUR" }
+      ] },
+
+    { "t0": 15.0, "t1": 17.5, "style": "reveal", "day": [1, 10000], "countDur": 1.2, "label": "SINCE 2010", "suffix": "+",
+      "delay": 1.0, "stagger": 0.3, "lines": ["CAREERS", "SHAPED."], "gold": [1] },
+
+    { "t0": 17.5, "t1": 20.5, "style": "cta", "stagger": 0.4, "centerY": 680, "lines": ["YOUR DOOR", "IS OPEN."], "gold": [1],
+      "button": { "t": 0.8, "y": 1000, "label": "APPLY NOW", "url": "fortuneglobalorg.com/join-us",
+                  "cursor": [[1.0, 990, 1760], [1.55, 640, 1090], [1.65, 630, 1084]], "click": 1.75 } },
+
+    { "t0": 20.5, "t1": 25.5, "style": "endcard", "url": "fortuneglobalorg.com/join-us" }
+  ],
+  "flashes": [10.0, 13.5],
+  "washes": [10.0],
+  "shockwaves": [10.0, 13.5, 20.5],
+  "shakes": [[4.1, 0.15], [10.0, 1.0], [13.5, 0.6]],
+  "glitchBars": [[8.25, 8.6]],
+  "music": {
+    "bpm": 120,
+    "drone": [[0.0, 10.0, 55.0]],
+    "pads": [[0.0, 2.4, "Am", 2.0], [2.4, 5.4, "Am", 3.0], [5.4, 7.0, "F", 2.5], [7.0, 8.6, "Am", 2.5], [8.6, 9.9, "G", 4.5],
+             [10.0, 11.0, "C", 7.0], [11.0, 12.0, "G"], [12.0, 13.0, "Am"], [13.0, 14.0, "F", 6.5], [14.0, 15.0, "C"],
+             [15.0, 16.0, "G"], [16.0, 17.0, "Am"], [17.0, 18.0, "F"], [18.0, 19.0, "C"], [19.0, 20.5, "G", 6.0],
+             [20.5, 25.5, "Cadd9", 6.0]],
+    "thumps": [0.0, 0.6],
+    "whooshes": [2.4, 5.4, 15.0, 17.5],
+    "creaks": [[4.1, 0.8], [9.1, 0.5]],
+    "alarms": [5.4, 6.15, 6.62, 6.97, 7.25],
+    "ticks": [[5.4, 8.3]],
+    "glitches": [8.3],
+    "swells": [[8.6, 9.9]],
+    "risers": [[8.6, 9.9]],
+    "mutes": [[9.93, 10.0]],
+    "impacts": [10.0, [20.5, 1.4]],
+    "blips": [[10.5, 72, "up"], [11.25, 76, "up"], [12.0, 79, "up"], [12.75, 84, "up"]],
+    "stabs": [[13.5, "F"]],
+    "rolls": [[15.0, 1.2, "up"]],
+    "clicks": [19.25],
+    "chimes": [19.3],
+    "drums": [[10.0, 20.5]],
+    "bass": [[10.0, 11.0, "C"], [11.0, 12.0, "G"], [12.0, 13.0, "Am"], [13.0, 14.0, "F"], [14.0, 15.0, "C"],
+             [15.0, 16.0, "G"], [16.0, 17.0, "Am"], [17.0, 18.0, "F"], [18.0, 19.0, "C"], [19.0, 20.5, "G"]],
+    "plucks": [[2.4, 5.4, "Am", 1.0], [8.6, 9.9, "G", 0.25],
+               [10.0, 11.0, "C"], [11.0, 12.0, "G"], [12.0, 13.0, "Am"], [13.0, 14.0, "F"], [14.0, 15.0, "C"],
+               [15.0, 16.0, "G"], [16.0, 17.0, "Am"], [17.0, 18.0, "F"], [18.0, 19.0, "C"], [19.0, 20.5, "G"],
+               [20.5, 24.0, "Cadd9", 1.0]],
+    "fade_out": 2.0
+  }
+}

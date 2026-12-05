@@ -21,6 +21,13 @@ Interface scenes (see `videos/004-you-2-0/reel.json`): `dialog` (pop-up with an 
 Chat scene (see `videos/005-features-tell-trust-sells/reel.json`): `chat` shows a phone conversation. Each message has `from` (`me`/`them`), `text` or a `list`, an optional `typing` lead-in in seconds and `hit` for the key reply. Add `stamp` and `caption` (wrap a word in `*` to highlight it) for the verdict, and set `accent` to `cold` or `gold`.
 Message sounds in `music`: `sends`, `recvs`, `typing`, `kachings`, `womps` and `thumps`.
 Workout scene (see `videos/006-every-no-is-a-rep/reel.json`): `workout` shows a barbell that gains a NO plate on each early rep, a rejection quote card and a rep counter. It takes `reps` (times), `quotes`, and `yes` with `quoteAt`, `t`, `quote` and `word` for the final rep. Use `"confetti": [t]` for a gold burst, and `clanks` (`[t, gain, weight, semitones]`) for rep sounds.
+Story scenes (see `videos/007-two-doors/reel.json`):
+- `doors`: two doors. Door 2 glows. It takes `open`, a push-in `zoom`, and `dim`/`strikeAt` to cross out door 1.
+- `loop`: the same day going round faster and faster, with a year counter.
+- `path`: a gold path climbing through `steps`.
+- Any scene can add an apply `button` with a cursor click.
+- Counters take `label` and `suffix` (for example `"SINCE 2010"`, `"+"`).
+- Extra sounds: `creaks` and `alarms`.
 Optional extras: `"day": [from, to]` counter, `"progress"` journey bar, `"grid": true` dot background, `"dropAt"` (seconds) for when the music drops.
 Use `"gold": [i]` to make line `i` gold.
 

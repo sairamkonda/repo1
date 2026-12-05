@@ -125,8 +125,8 @@ function drawCounter(sc, local, exitQ) {
   ctx.font = `800 ${COUNTER.label}px Montserrat`; ctx.letterSpacing = '18px';
   ctx.fillStyle = 'rgba(255,255,255,0.88)';
   ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 16;
-  ctx.fillText('DAY', W / 2 + 9, sc.labelBase - 40 * inCubic(exitQ));
-  const txt = n.toLocaleString('en-US');
+  ctx.fillText(sc.label ?? 'DAY', W / 2 + 9, sc.labelBase - 40 * inCubic(exitQ));
+  const txt = n.toLocaleString('en-US') + (sc.suffix || '');
   ctx.font = `${COUNTER.num}px Anton`; ctx.letterSpacing = '4px';
   const w = ctx.measureText(txt).width;
   const cy = sc.numBase - COUNTER.num * CAP / 2;
@@ -1065,6 +1065,300 @@ function confetti(t) {
   }
 }
 
+// ---------- two doors, the daily loop, the climb, and the apply button ----------
+
+const DOOR = { w: 330, h: 640, top: 600, gap: 120 };
+function doorRect(i) { return { x: W / 2 + (i === 0 ? -DOOR.gap / 2 - DOOR.w : DOOR.gap / 2), y: DOOR.top, w: DOOR.w, h: DOOR.h }; }
+
+// point (u, v) on the swinging door panel (hinge on the left)
+function doorPt(r, a, u, v) {
+  const fx = r.x + r.w * Math.cos(a), p = 46 * Math.sin(a);
+  const x = lerp(r.x, fx, u);
+  const top = lerp(r.y, r.y - p, u), bot = lerp(r.y + r.h, r.y + r.h + p, u);
+  return [x, lerp(top, bot, v)];
+}
+
+function quad(pts) { ctx.beginPath(); ctx.moveTo(...pts[0]); for (const p of pts.slice(1)) ctx.lineTo(...p); ctx.closePath(); }
+
+function drawDoor(r, open, warm, glow, local) {
+  const cx = r.x + r.w / 2;
+  ctx.save();
+  // light leaking round a warm door, and its pool on the floor
+  if (warm && glow > 0) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const fl = ctx.createLinearGradient(0, r.y + r.h, 0, r.y + r.h + 300);
+    fl.addColorStop(0, `rgba(255,190,90,${0.5 * glow})`); fl.addColorStop(1, 'rgba(255,190,90,0)');
+    ctx.fillStyle = fl;
+    quad([[r.x, r.y + r.h], [r.x + r.w, r.y + r.h], [r.x + r.w + 160, r.y + r.h + 300], [r.x - 160, r.y + r.h + 300]]); ctx.fill();
+    const hg = ctx.createRadialGradient(cx, r.y + r.h / 2, 0, cx, r.y + r.h / 2, 520);
+    hg.addColorStop(0, `rgba(255,180,80,${0.35 * glow})`); hg.addColorStop(1, 'rgba(255,180,80,0)');
+    ctx.fillStyle = hg; ctx.fillRect(cx - 520, r.y - 300, 1040, r.h + 600);
+    ctx.restore();
+  }
+  // doorway interior
+  ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h);
+  if (warm) {
+    const g = ctx.createRadialGradient(cx, r.y + r.h * 0.45, 10, cx, r.y + r.h * 0.45, r.h * 0.75);
+    g.addColorStop(0, '#FFFBEF'); g.addColorStop(0.35, C.gold1); g.addColorStop(0.75, C.gold2); g.addColorStop(1, C.orange);
+    ctx.fillStyle = g;
+  } else {
+    const g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
+    g.addColorStop(0, '#3A4252'); g.addColorStop(1, '#1A1F2A');
+    ctx.fillStyle = g;
+  }
+  ctx.fill();
+  // frame
+  ctx.lineWidth = 14; ctx.strokeStyle = warm ? '#8C6A3C' : '#4A5468';
+  ctx.strokeRect(r.x - 7, r.y - 7, r.w + 14, r.h + 7);
+  // the door panel itself
+  const a = open * 1.35;
+  if (Math.cos(a) > 0.02) {
+    const corners = [doorPt(r, a, 0, 0), doorPt(r, a, 1, 0), doorPt(r, a, 1, 1), doorPt(r, a, 0, 1)];
+    const pg = ctx.createLinearGradient(r.x, 0, r.x + r.w, 0);
+    if (warm) { pg.addColorStop(0, '#3B2A1E'); pg.addColorStop(1, '#2A1E16'); } else { pg.addColorStop(0, '#2B3344'); pg.addColorStop(1, '#202736'); }
+    quad(corners); ctx.fillStyle = pg; ctx.fill();
+    ctx.fillStyle = `rgba(0,0,0,${0.35 * open})`; ctx.fill();  // shade as it turns away from the light
+    ctx.lineWidth = 3; ctx.strokeStyle = warm ? 'rgba(255,200,120,0.35)' : 'rgba(255,255,255,0.12)'; ctx.stroke();
+    for (const [v0, v1] of [[0.07, 0.44], [0.53, 0.93]]) {
+      quad([doorPt(r, a, 0.14, v0), doorPt(r, a, 0.86, v0), doorPt(r, a, 0.86, v1), doorPt(r, a, 0.14, v1)]);
+      ctx.lineWidth = 4; ctx.strokeStyle = warm ? 'rgba(255,200,120,0.28)' : 'rgba(255,255,255,0.1)'; ctx.stroke();
+    }
+    const [kx, ky] = doorPt(r, a, 0.88, 0.52);
+    ctx.fillStyle = warm ? C.gold2 : '#8A94A8';
+    ctx.beginPath(); ctx.arc(kx, ky, 13 * Math.max(0.3, Math.cos(a)), 0, Math.PI * 2); ctx.fill();
+    // bright crack along the free edge while a warm door is (nearly) shut
+    if (warm && glow > 0) {
+      const [ex, ey0] = doorPt(r, a, 1, 0), [, ey1] = doorPt(r, a, 1, 1);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      ctx.shadowColor = 'rgba(255,200,110,1)'; ctx.shadowBlur = 30;
+      ctx.strokeStyle = `rgba(255,236,190,${0.9 * glow})`; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(ex - 2, ey0); ctx.lineTo(ex - 2, ey1); ctx.moveTo(r.x, r.y + r.h - 2); ctx.lineTo(r.x + r.w, r.y + r.h - 2); ctx.stroke();
+      ctx.restore();
+    }
+  }
+  // spill of light through the open doorway
+  if (warm && open > 0) {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const sg = ctx.createRadialGradient(cx, r.y + r.h / 2, 0, cx, r.y + r.h / 2, 900);
+    sg.addColorStop(0, `rgba(255,210,130,${0.55 * open})`); sg.addColorStop(1, 'rgba(255,210,130,0)');
+    ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function doors(sc, t) {
+  const local = t - sc.t0, dur = sc.t1 - sc.t0;
+  const appear = sc.instant ? 1 : outCubic(clamp(local / 0.4));
+  ctx.save();
+  ctx.globalAlpha = sc.instant ? 1 : clamp(local / 0.3);
+  // zoom through a door at the end
+  const z = sc.zoom ? inCubic(clamp((local - sc.zoom.t) / sc.zoom.dur)) : 0;
+  if (z > 0) {
+    const r = doorRect(sc.zoom.door), cx = r.x + r.w / 2, cy = r.y + r.h / 2, s = 1 + 2.8 * z;
+    ctx.translate(lerp(cx, W / 2, z), lerp(cy, H / 2, z)); ctx.scale(s, s); ctx.translate(-cx, -cy);
+  }
+  ctx.translate(0, 60 * (1 - appear));
+  for (const i of [0, 1]) {
+    const r = doorRect(i), warm = i === 1;
+    const open = sc.open && sc.open.door === i ? easeInOut(clamp((local - sc.open.t) / sc.open.dur)) : 0;
+    const glow = warm ? (sc.glow ?? 0.6) * (0.85 + 0.15 * Math.sin(local * 5)) + (sc.glowRise ? 0.6 * clamp(local / dur) : 0) : 0;
+    ctx.save();
+    if (sc.dim === i) ctx.globalAlpha *= 1 - 0.55 * clamp((local - (sc.strikeAt ?? 0)) / 0.3);
+    drawDoor(r, open, warm, Math.min(glow, 1.2), local);
+    // labels
+    const la = clamp((local - 0.25 - 0.3 * i) / 0.3);
+    ctx.globalAlpha *= sc.instant ? 1 : la;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.font = '700 28px Montserrat'; ctx.letterSpacing = '8px'; ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.fillText(`DOOR ${i + 1}`, r.x + r.w / 2 + 4, r.y - 112);
+    const fs = fitFont(sc.labels[i], 800, 'Montserrat', 44, r.w + 100);
+    ctx.font = `800 ${fs}px Montserrat`; ctx.letterSpacing = '2px';
+    ctx.fillStyle = warm ? goldFill(r.x - 50, r.x + r.w + 50, r.y - 90, r.y - 40) : '#B8C2D6';
+    if (warm) { ctx.shadowColor = 'rgba(247,160,40,0.6)'; ctx.shadowBlur = 24; }
+    ctx.fillText(sc.labels[i], r.x + r.w / 2 + 1, r.y - 46);
+    ctx.shadowBlur = 0;
+    if (sc.dim === i) {  // cross out the label
+      const q = outCubic(clamp((local - (sc.strikeAt ?? 0)) / 0.25));
+      const lw = ctx.measureText(sc.labels[i]).width;
+      ctx.strokeStyle = '#F0524A'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(r.x + r.w / 2 - lw / 2 - 12, r.y - 60); ctx.lineTo(r.x + r.w / 2 - lw / 2 - 12 + (lw + 24) * q, r.y - 60); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+  if (z > 0.75) {  // finish the push-in on a flat fill so the cut is clean
+    ctx.fillStyle = sc.zoom.door === 1 ? `rgba(255,236,190,${(z - 0.75) / 0.25})` : `rgba(26,31,42,${(z - 0.75) / 0.25})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+
+function loopScene(sc, t) {
+  const local = t - sc.t0, dur = sc.t1 - sc.t0;
+  const a = clamp(local / 0.25) * (1 - clamp((local - (dur - 0.15)) / 0.15));
+  // grey the world out
+  ctx.fillStyle = `rgba(22,26,34,${0.55 * clamp(local / 0.3)})`; ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  ctx.globalAlpha = a;
+  tagChip(sc.header, 300, '#9AA6BD', local);
+  const cx = W / 2, cy = 940, R = 240, k = sc.accel || 0.75;
+  const laps = (Math.exp(k * local) - 1) / k;  // each lap comes round faster
+  const ang = -Math.PI / 2 + laps * Math.PI * 2;
+  ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(160,175,200,0.18)';
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+  // fading trail; it closes into a full ring once the dot is a blur
+  const speed = Math.exp(k * local);
+  const tail = Math.min(Math.PI * 2 - 0.01, 0.9 + 0.5 * speed);
+  const segs = 40;
+  for (let s = 0; s < segs; s++) {
+    const a0 = ang - tail * (s + 1) / segs, a1 = ang - tail * s / segs;
+    ctx.strokeStyle = `rgba(205,215,235,${0.75 * (1 - s / segs)})`; ctx.lineWidth = 10;
+    ctx.beginPath(); ctx.arc(cx, cy, R, a0, a1 + 0.01); ctx.stroke();
+  }
+  ctx.fillStyle = '#E6ECF7'; ctx.shadowColor = 'rgba(200,215,240,0.9)'; ctx.shadowBlur = 24;
+  ctx.beginPath(); ctx.arc(cx + R * Math.cos(ang), cy + R * Math.sin(ang), 20, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0;
+  // the four stops of the day
+  const pos = [[0, -1, 'center', -48], [1, 0, 'left', 0], [0, 1, 'center', 82], [-1, 0, 'right', 0]];
+  sc.nodes.forEach((label, i) => {
+    const na = -Math.PI / 2 + i * Math.PI / 2;
+    const since = ((ang - na) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+    const lit = laps * 4 >= i ? Math.exp(-since / 0.9) : 0;
+    const nx = cx + R * Math.cos(na), ny = cy + R * Math.sin(na);
+    ctx.fillStyle = `rgba(${lerp(120, 235, lit)},${lerp(132, 240, lit)},${lerp(155, 250, lit)},1)`;
+    ctx.beginPath(); ctx.arc(nx, ny, 16 + 6 * lit, 0, Math.PI * 2); ctx.fill();
+    const [dx, dy, align, oy] = pos[i];
+    ctx.font = '800 36px Montserrat'; ctx.letterSpacing = '4px'; ctx.textAlign = align; ctx.textBaseline = 'middle';
+    ctx.fillStyle = `rgba(200,210,228,${0.55 + 0.45 * lit})`;
+    ctx.fillText(label, nx + dx * 42, ny + oy);
+  });
+  // years ticking by in the middle
+  const yrs = Math.min(sc.years, 1 + Math.floor(Math.pow(laps, 1.5) * sc.years / Math.pow(sc.lapsEnd || 11, 1.5)));
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.font = '800 34px Montserrat'; ctx.letterSpacing = '12px'; ctx.fillStyle = 'rgba(200,210,228,0.8)';
+  ctx.fillText('YEAR', cx + 6, cy - 62);
+  ctx.font = '170px Anton'; ctx.letterSpacing = '2px'; ctx.fillStyle = '#D5DCEA';
+  ctx.fillText(String(yrs), cx, cy + 92);
+  const ca = clamp((local - (sc.captionAt ?? 0.6)) / 0.3);
+  ctx.globalAlpha = a * ca;
+  ctx.font = '800 50px Montserrat'; ctx.letterSpacing = '6px'; ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(sc.caption, cx + 3, 1360 + 20 * (1 - ca));
+  ctx.restore();
+}
+
+function pathScene(sc, t) {
+  const local = t - sc.t0, dur = sc.t1 - sc.t0;
+  const exitQ = clamp((local - (dur - 0.2)) / 0.2);
+  ctx.save();
+  ctx.globalAlpha = clamp(local / 0.15) * (1 - exitQ);
+  tagChip(sc.header, 300, C.gold2, local);
+  const n = sc.steps.length, x0 = 230, yTop = 640, yBot = 1420;
+  const P = sc.steps.map((s, k) => [x0 + (k % 2 ? 46 : -10), lerp(yBot, yTop, k / (n - 1))]);
+  // where "you" are along the path, in steps
+  let prog = 0;
+  sc.steps.forEach((s, k) => { if (k) prog += easeInOut(clamp((local - (s.t - 0.35)) / 0.35)); });
+  // the path: dim guide, then the gold part already climbed
+  const seg = (k, f) => {  // point f of the way from step k to k+1 on a gentle S-curve
+    const [ax, ay] = P[k], [bx, by] = P[k + 1];
+    const c1 = [ax + 120, lerp(ay, by, 0.35)], c2 = [bx - 120, lerp(ay, by, 0.65)];
+    const u = 1 - f;
+    return [u * u * u * ax + 3 * u * u * f * c1[0] + 3 * u * f * f * c2[0] + f * f * f * bx,
+            u * u * u * ay + 3 * u * u * f * c1[1] + 3 * u * f * f * c2[1] + f * f * f * by];
+  };
+  const trace = (upto, style, width, glow) => {
+    ctx.save(); ctx.strokeStyle = style; ctx.lineWidth = width; ctx.lineCap = 'round';
+    if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = 26; }
+    ctx.beginPath(); ctx.moveTo(...P[0]);
+    for (let k = 0; k < n - 1 && k < upto; k++) {
+      const f = Math.min(1, upto - k);
+      for (let j = 1; j <= 24; j++) ctx.lineTo(...seg(k, f * j / 24));
+    }
+    ctx.stroke(); ctx.restore();
+  };
+  ctx.setLineDash([4, 18]); trace(n, 'rgba(255,255,255,0.28)', 6); ctx.setLineDash([]);
+  trace(prog, goldFill(0, 0, yTop, yBot), 12, 'rgba(247,160,40,0.8)');
+  sc.steps.forEach((s, k) => {
+    const lt = local - s.t, lit = lt >= 0 ? 1 : 0, last = k === n - 1;
+    const pop = lt >= 0 ? 1 + 0.35 * Math.exp(-lt / 0.12) : 1;
+    const [px, py] = P[k];
+    ctx.save();
+    ctx.fillStyle = lit ? C.gold1 : 'rgba(255,255,255,0.22)';
+    if (lit) { ctx.shadowColor = 'rgba(247,160,40,0.9)'; ctx.shadowBlur = 30; }
+    ctx.beginPath(); ctx.arc(px, py, (last ? 26 : 18) * pop, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    const size = last ? 112 : 84;
+    ctx.font = `${size}px Anton`; ctx.letterSpacing = '3px'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    const tw = ctx.measureText(s.text).width, lx = px + 64;
+    ctx.translate(lx, py); ctx.scale(pop * 0.95 + 0.05, pop * 0.95 + 0.05); ctx.translate(-lx, -py);
+    if (lit) {
+      ctx.fillStyle = last ? goldFill(lx, lx + tw, py - size / 2, py + size / 2) : '#FFFFFF';
+      ctx.shadowColor = last ? 'rgba(247,160,40,0.8)' : 'rgba(0,0,0,0.45)'; ctx.shadowBlur = last ? 46 : 20;
+    } else ctx.fillStyle = 'rgba(255,255,255,0.2)';
+    ctx.fillText(s.text, lx, py + size * 0.06);
+    ctx.restore();
+  });
+  // "you" marker
+  const k = Math.min(n - 2, Math.floor(prog)), f = prog - k;
+  const [mx, my] = prog >= n - 1 ? P[n - 1] : seg(k, f);
+  const ma = clamp((local - 0.05) / 0.2);
+  ctx.save();
+  ctx.globalAlpha *= ma;
+  ctx.fillStyle = '#FFFFFF'; ctx.shadowColor = 'rgba(255,220,150,1)'; ctx.shadowBlur = 40;
+  ctx.beginPath(); ctx.arc(mx, my, 34, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.font = '800 22px Montserrat'; ctx.letterSpacing = '1px'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#1A1206'; ctx.fillText('YOU', mx + 1, my + 1);
+  ctx.restore();
+  ctx.restore();
+}
+
+function ctaButton(sc, t) {
+  const local = t - sc.t0, B = sc.button;
+  const lt = local - B.t; if (lt < 0) return;
+  const bw = 640, bh = 140, bx = W / 2 - bw / 2, by = B.y || 1000;
+  const [cx, cy] = cursorPos(B.cursor, local);
+  const after = local - B.click;
+  const hover = cx >= bx && cx <= bx + bw && cy >= by && cy <= by + bh;
+  const pressed = after >= 0 && after < 0.16;
+  const s = (0.7 + 0.3 * outBack(clamp(lt / 0.35))) * (pressed ? 0.93 : hover ? 1.05 : 1 + 0.02 * Math.sin(local * 6));
+  ctx.save();
+  ctx.globalAlpha = clamp(lt / 0.15);
+  ctx.translate(W / 2, by + bh / 2); ctx.scale(s, s); ctx.translate(-W / 2, -(by + bh / 2));
+  // pulsing halo invites the tap
+  const ring = (local * 1.4) % 1;
+  ctx.strokeStyle = `rgba(255,200,110,${0.5 * (1 - ring)})`; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.roundRect(bx - 24 * ring, by - 24 * ring, bw + 48 * ring, bh + 48 * ring, bh / 2 + 24 * ring); ctx.stroke();
+  const g = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+  g.addColorStop(0, C.gold1); g.addColorStop(0.5, C.gold2); g.addColorStop(1, C.orange);
+  ctx.shadowColor = 'rgba(247,160,40,0.8)'; ctx.shadowBlur = hover ? 70 : 40;
+  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, bh / 2); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.font = '800 54px Montserrat'; ctx.letterSpacing = '6px'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  const tw = ctx.measureText(B.label).width, aw = 56, gap = 26, x0 = W / 2 - (tw + gap + aw) / 2;
+  ctx.fillStyle = '#1A1206'; ctx.fillText(B.label, x0, by + bh / 2 + 3);
+  const ax = x0 + tw + gap + 8 * Math.max(0, Math.sin(local * 6)), ay = by + bh / 2;
+  ctx.strokeStyle = '#1A1206'; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax + aw, ay); ctx.moveTo(ax + aw - 22, ay - 22); ctx.lineTo(ax + aw, ay); ctx.lineTo(ax + aw - 22, ay + 22); ctx.stroke();
+  ctx.restore();
+  // the link under the button
+  const ua = clamp((lt - 0.25) / 0.3);
+  ctx.save();
+  ctx.globalAlpha = ua; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.font = '700 42px Montserrat'; ctx.letterSpacing = '2px'; ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(B.url, W / 2, by + bh + 100);
+  const uw = ctx.measureText(B.url).width;
+  ctx.fillStyle = goldFill(W / 2 - uw / 2, W / 2 + uw / 2, 0, 0); ctx.fillRect(W / 2 - uw / 2, by + bh + 116, uw, 4);
+  ctx.restore();
+  if (local >= B.cursor[0][0]) drawCursor(cx, cy, pressed);
+  if (after >= 0 && after < 0.6) {
+    ctx.save();
+    ctx.strokeStyle = `rgba(255,255,255,${0.85 * (1 - after / 0.6)})`; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(cx, cy, 24 + 220 * outCubic(after / 0.6), 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+}
+
 function sceneAt(t) { return CFG.scenes.find(s => t >= s.t0 && t < s.t1) || CFG.scenes[CFG.scenes.length - 1]; }
 
 function drawScene(sc, t) {
@@ -1081,6 +1375,9 @@ function drawScene(sc, t) {
   if (sc.style === 'install') return install(sc, t);
   if (sc.style === 'chat') return chat(sc, t);
   if (sc.style === 'workout') return workout(sc, t);
+  if (sc.style === 'doors') return doors(sc, t);
+  if (sc.style === 'loop') return loopScene(sc, t);
+  if (sc.style === 'path') return pathScene(sc, t);
   if (sc.style === 'complete') drawComplete(sc, local, exitQ);
 
   if (sc.style === 'clock') {
@@ -1187,6 +1484,8 @@ function drawScene(sc, t) {
       }
     }
   });
+
+  if (sc.button) ctaButton(sc, t);
 
   if (sc.style === 'glitch' && lt >= 0 && lt < 0.45) {
     const k = Math.floor(t * 20);

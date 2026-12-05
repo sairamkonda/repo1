@@ -344,6 +344,27 @@ def clank(weight=1.0, semis=0.0):
     return (ring * 0.35 + hit + thud * 0.9 * weight) * 0.7
 
 
+def creak(dur=0.8):
+    """Door creak: stick-slip pulses through two wooden resonances."""
+    t = tvec(dur)
+    r = np.random.default_rng(3)
+    walk = np.cumsum(r.standard_normal(len(t)))
+    walk = walk / (np.abs(walk).max() + 1e-9)
+    f = 70 + 45 * np.sin(np.pi * t / dur) + 25 * walk
+    pulses = np.diff(np.floor(np.cumsum(f) / SR), prepend=0.0)
+    body = bp(pulses, 350, 900) * 3 + bp(pulses, 1200, 2600) * 1.5
+    env = np.sin(np.pi * np.clip(t / dur, 0, 1)) ** 0.7
+    return np.tanh(body * env * 2) * 0.5
+
+
+def alarm():
+    """Two short alarm-clock beeps."""
+    t = tvec(0.35)
+    sq = np.sign(np.sin(2 * np.pi * 2000 * t))
+    gate = ((t < 0.07) | ((t > 0.12) & (t < 0.19))).astype(float)
+    return lp(sq * gate, 6000) * 0.25
+
+
 def drone(dur, root=55.0):
     t = tvec(dur)
     a1 = np.sin(2 * np.pi * root * t) * 0.5
@@ -386,6 +407,10 @@ def render(cfg):
     for s in mc.get("clanks", []):
         t, g, w, st = (s, 1.0, 1.0, 0.0) if not isinstance(s, list) else (list(s) + [1.0, 1.0, 0.0][len(s) - 1 :])
         mix.add(t, clank(w, st), gain=0.6 * g, pan=0.1, send=0.3)
+    for s in mc.get("creaks", []):
+        mix.add(s[0], creak(s[1] if len(s) > 1 else 0.8), gain=0.7, pan=-0.15, send=0.35)
+    for t in mc.get("alarms", []):
+        mix.add(t, alarm(), gain=0.5, pan=0.2, send=0.25)
     for t in mc.get("thumps", []):
         mix.add(t, lp(kick(0.8), 2500), gain=0.7, send=0.45)
     for s in mc.get("rolls", []):

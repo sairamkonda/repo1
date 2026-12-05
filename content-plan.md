@@ -13,6 +13,7 @@
 | 004 | YOU 2.0, Update Available (new concept) | Motivation | `videos/004-you-2-0` |
 | 005 | Features Tell, Trust Sells (plan idea #004, chat format) | Sales tips | `videos/005-features-tell-trust-sells` |
 | 006 | Every No Is a Rep (plan idea #005, workout format) | Motivation | `videos/006-every-no-is-a-rep` |
+| 007 | Two Doors (plan idea #006, Join Us) | Join us | `videos/007-two-doors` |
 
 Videos from 002 on are made for free with `tools/reel`.
 
