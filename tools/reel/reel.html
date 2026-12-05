@@ -61,6 +61,7 @@ async function setup(cfg) {
     x: r() * W, y: r() * H, s: 0.4 + r() * 1.6, size: 1.2 + r() * 3.2, ph: r() * 6.28, a: 0.25 + r() * 0.6,
   }));
 
+  if (cfg.scenery) setupScenery();
   for (const sc of cfg.scenes) layoutScene(sc);
   return { cap: CAP, scenes: cfg.scenes.length };
 }
@@ -1359,6 +1360,215 @@ function ctaButton(sc, t) {
   }
 }
 
+// ---------- scenery: night village → sunrise city (a backdrop under story scenes) ----------
+
+const HY = 1262;  // horizon
+let STARS = [], BUILDINGS = [], WINDOWS = [];
+const HOUSES = [{ x: 250, w: 80 }, { x: 345, w: 96, lit: true }, { x: 755, w: 74 }, { x: 858, w: 90 }];
+const farHill = x => HY - 40 + 28 * Math.sin(x * 0.0065 + 1.2) + 14 * Math.sin(x * 0.019 + 0.3);
+const nearHill = x => HY + 55 + 26 * Math.sin(x * 0.0052 + 2.4) + 10 * Math.sin(x * 0.023 + 1);
+
+function mixHex(a, b, q) {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16), ch = (p, s) => (p >> s) & 255;
+  return `rgb(${[16, 8, 0].map(s => Math.round(lerp(ch(pa, s), ch(pb, s), clamp(q)))).join(',')})`;
+}
+
+function setupScenery() {
+  const r = rng(7);
+  STARS = Array.from({ length: 140 }, () => ({ x: r() * W, y: r() * 1150, s: 0.6 + r() * 1.8, ph: r() * 6.28 }));
+  BUILDINGS = []; WINDOWS = [];
+  let x = 150;
+  while (x < 920) {
+    const w = 50 + r() * 70, mid = 1 - 0.6 * Math.abs((x + w / 2 - 540) / 420);
+    BUILDINGS.push({ x, w, h: 110 + r() * 300 * mid, d: r(), ant: r() < 0.3 });
+    x += w + 6 + r() * 10;
+  }
+  BUILDINGS.forEach((b, bi) => {
+    for (let wy = 24; wy < b.h - 18; wy += 26) for (let wx = 10; wx < b.w - 14; wx += 18) WINDOWS.push({ bi, wx, wy, k: r() });
+  });
+}
+
+function scenery(t) {
+  const S = CFG.scenery; if (!S || t >= S.until) return;
+  const fade = 1 - clamp((t - (S.until - 0.35)) / 0.35);
+  const sun = clamp((t - S.sunrise) / 1.0), sunE = outCubic(sun);
+  const dawn = clamp((t - S.dawn[0]) / (S.dawn[1] - S.dawn[0]));
+  ctx.save();
+  ctx.globalAlpha = fade;
+  // sky: night navy, warming at the horizon
+  const g = ctx.createLinearGradient(0, 0, 0, HY);
+  g.addColorStop(0, '#050A16');
+  g.addColorStop(0.55, mixHex('#0A1330', '#16234A', sunE));
+  g.addColorStop(0.85, mixHex('#111C3A', '#B8562A', Math.max(0.3 * dawn, 0.75 * sunE)));
+  g.addColorStop(1, mixHex('#1A2547', '#F7A84A', Math.max(0.5 * dawn, sunE)));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, HY + 2);
+  // stars fade with the sunrise
+  for (const s of STARS) {
+    const a = (1 - sunE) * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 2.2 + s.ph))) * (1 - 0.6 * s.y / 1150);
+    if (a <= 0.01) continue;
+    ctx.fillStyle = `rgba(220,230,255,${a})`;
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.s, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'lighter';
+  if (dawn > 0 || sun > 0) {  // horizon glow
+    const hg = ctx.createRadialGradient(W / 2, HY, 0, W / 2, HY, 900);
+    hg.addColorStop(0, `rgba(255,170,80,${0.45 * Math.max(dawn, sunE)})`); hg.addColorStop(1, 'rgba(255,170,80,0)');
+    ctx.fillStyle = hg; ctx.fillRect(0, HY - 900, W, 900);
+  }
+  // the sun
+  let sy = HY + 200;
+  if (sun > 0) {
+    sy = lerp(HY + 160, HY - 230, sunE);
+    const gl = ctx.createRadialGradient(W / 2, sy, 0, W / 2, sy, 700);
+    gl.addColorStop(0, 'rgba(255,210,130,0.55)'); gl.addColorStop(1, 'rgba(255,170,80,0)');
+    ctx.fillStyle = gl; ctx.fillRect(0, sy - 700, W, 1400);
+    ctx.save(); ctx.translate(W / 2, sy); ctx.rotate(t * 0.12);
+    for (let i = 0; i < 16; i++) {
+      ctx.rotate(Math.PI / 8);
+      const rg = ctx.createLinearGradient(0, 0, 0, -1100);
+      rg.addColorStop(0, `rgba(255,200,110,${0.12 * sunE})`); rg.addColorStop(1, 'rgba(255,200,110,0)');
+      ctx.fillStyle = rg; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-60, -1100); ctx.lineTo(60, -1100); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  if (sun > 0) {
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, HY); ctx.clip();
+    const dg = ctx.createRadialGradient(W / 2, sy - 30, 10, W / 2, sy, 140);
+    dg.addColorStop(0, '#FFF6DC'); dg.addColorStop(0.6, C.gold1); dg.addColorStop(1, C.gold2);
+    ctx.shadowColor = 'rgba(255,190,90,0.9)'; ctx.shadowBlur = 80;
+    ctx.fillStyle = dg; ctx.beginPath(); ctx.arc(W / 2, sy, 140, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  // city skyline rises at the end of the road
+  const lit = S.lightUp ? 0.06 + 0.94 * clamp((t - S.lightUp[0]) / (S.lightUp[1] - S.lightUp[0])) : 0.06;
+  BUILDINGS.forEach((b, bi) => {
+    const q = outBack(clamp((t - S.sunrise - 0.1 - b.d * 0.7) / 0.5));
+    if (q <= 0) return;
+    const h = b.h * q, top = HY - h;
+    ctx.fillStyle = '#0B1430'; ctx.fillRect(b.x, top, b.w, h + 4);
+    ctx.fillStyle = `rgba(255,190,100,${0.55 * sunE})`; ctx.fillRect(b.x, top, b.w, 3);
+    if (b.ant) { ctx.fillStyle = '#0B1430'; ctx.fillRect(b.x + b.w / 2 - 2, top - 34, 4, 34); }
+    b.top = top; b.q = q;
+  });
+  for (const wd of WINDOWS) {
+    const b = BUILDINGS[wd.bi]; if (!b.q || wd.wy > b.h * b.q - 14) continue;
+    const on = wd.k < lit;
+    ctx.fillStyle = on ? 'rgba(255,214,140,0.95)' : 'rgba(40,52,90,0.8)';
+    ctx.fillRect(b.x + wd.wx, HY - wd.wy - 12, 8, 12);
+  }
+  // hills (rim-lit once the sun is up)
+  const hill = (f, fill, rim) => {
+    ctx.beginPath(); ctx.moveTo(0, H);
+    for (let x = 0; x <= W; x += 12) ctx.lineTo(x, f(x));
+    ctx.lineTo(W, H); ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+    if (rim > 0) {
+      ctx.beginPath(); for (let x = 0; x <= W; x += 12) (x ? ctx.lineTo(x, f(x)) : ctx.moveTo(x, f(x)));
+      ctx.strokeStyle = `rgba(255,185,95,${rim})`; ctx.lineWidth = 3; ctx.stroke();
+    }
+  };
+  hill(farHill, '#0D1631', 0.5 * sunE);
+  hill(nearHill, '#080F22', 0.35 * sunE);
+  // the road to the horizon, dashes moving toward us
+  const rg = ctx.createLinearGradient(0, HY, 0, H);
+  rg.addColorStop(0, '#1A2440'); rg.addColorStop(1, '#2A3552');
+  ctx.fillStyle = rg; quad([[W / 2 - 6, HY], [W / 2 + 6, HY], [980, H], [100, H]]); ctx.fill();
+  let travel = 0.05 * t;
+  if (S.travel) travel += 0.5 * Math.max(0, Math.min(t, S.travel[1]) - S.travel[0]) ** 2 / (S.travel[1] - S.travel[0]) * 0.9;
+  for (let k = 0; k < 9; k++) {
+    const u = ((k / 9 + travel) % 1 + 1) % 1;
+    const y = HY + (H - HY) * Math.pow(u, 2.2), len = lerp(4, 110, u), wdt = lerp(2, 16, u);
+    ctx.fillStyle = `rgba(240,200,120,${0.25 + 0.45 * u})`;
+    ctx.fillRect(W / 2 - wdt / 2, y, wdt, len);
+  }
+  // village houses; one window is lit
+  for (const hs of HOUSES) {
+    const base = nearHill(hs.x + hs.w / 2) + 6, bh = hs.w * 0.7, rh = hs.w * 0.45;
+    ctx.fillStyle = '#070D1E';
+    ctx.fillRect(hs.x, base - bh, hs.w, bh);
+    quad([[hs.x - 10, base - bh], [hs.x + hs.w / 2, base - bh - rh], [hs.x + hs.w + 10, base - bh]]); ctx.fill();
+    if (!hs.lit) { ctx.fillStyle = 'rgba(150,110,60,0.35)'; ctx.fillRect(hs.x + hs.w / 2 - 9, base - bh * 0.55 - 11, 18, 22); }
+    if (hs.lit && t >= S.windowOn) {
+      const a = clamp((t - S.windowOn) / 0.4) * (0.88 + 0.12 * Math.sin(t * 13));
+      const wx = hs.x + hs.w / 2, wy = base - bh * 0.55;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const lg = ctx.createRadialGradient(wx, wy, 0, wx, wy, 160);
+      lg.addColorStop(0, `rgba(255,200,110,${0.5 * a})`); lg.addColorStop(1, 'rgba(255,200,110,0)');
+      ctx.fillStyle = lg; ctx.fillRect(wx - 160, wy - 160, 320, 320);
+      ctx.restore();
+      ctx.fillStyle = `rgba(255,220,150,${a})`; ctx.fillRect(wx - 11, wy - 14, 22, 28);
+    }
+  }
+  // dim the scenery when the words should take over
+  if (S.dim) { const d = clamp((t - S.dim[0]) / 0.4) * S.dim[1]; ctx.fillStyle = `rgba(5,8,18,${d})`; ctx.fillRect(0, 0, W, H); }
+  ctx.restore();
+}
+
+// words going round and round, until they break apart
+function ringLayer(t) {
+  const R = CFG.ring; if (!R || t < R.t0 || t > R.t1) return;
+  const local = t - R.t0, br = t - R.breakAt;
+  ctx.save();
+  if (br > 0 && br < 0.8) {  // light bursting out of the broken circle
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = `rgba(255,205,120,${0.8 * (1 - br / 0.8)})`; ctx.lineWidth = 18 * (1 - br / 0.8) + 2;
+    ctx.beginPath(); ctx.arc(R.cx, R.cy, R.r + 700 * outCubic(br / 0.8), 0, Math.PI * 2); ctx.stroke();
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  const rings = [{ r: R.r, dir: 1, a: 0.92, size: 40 }, { r: R.r - 78, dir: -1, a: 0.38, size: 30 }];
+  let j = 0;
+  for (const ring of rings) {
+    ctx.font = `800 ${ring.size}px Montserrat`; ctx.letterSpacing = '0px';
+    const phrase = [...(R.text + ' • ')];
+    const ws = phrase.map(c => ctx.measureText(c).width + ring.size * 0.18);
+    const P = ws.reduce((a, b) => a + b, 0), circ = Math.PI * 2 * ring.r;
+    const reps = Math.max(1, Math.floor(circ / P)), stretch = circ / (reps * P);
+    const total = reps * phrase.length, rot = local * 0.35 * ring.dir;
+    let s = 0;
+    for (let k = 0; k < total; k++, j++) {
+      const c = phrase[k % phrase.length], w = ws[k % phrase.length] * stretch;
+      const th = rot - Math.PI / 2 + (s + w / 2) / ring.r;
+      s += w;
+      const appear = clamp((local * 1.1 - k / total) / 0.15);
+      if (appear <= 0) continue;
+      let x = R.cx + ring.r * Math.cos(th), y = R.cy + ring.r * Math.sin(th), spin = 0, a = ring.a * appear;
+      if (br > 0) {
+        const sp = 500 + 1100 * hash(j * 1.7), d = sp * br * (1 - 0.35 * br);
+        x += Math.cos(th) * d; y += Math.sin(th) * d + 300 * br * br;
+        spin = (hash(j * 2.3) - 0.5) * 10 * br;
+        a *= 1 - clamp(br / 0.9);
+        if (a <= 0) continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.translate(x, y); ctx.rotate(th + Math.PI / 2 + spin);
+      ctx.fillStyle = '#F08A75'; ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 10;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(c, 0, 0);
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+
+// brand watermark that drifts around the frame and bounces off the edges
+function watermark(t) {
+  const M = CFG.watermark; if (!M) return;
+  const size = M.size || 64;
+  ctx.save();
+  ctx.font = `800 ${size}px Montserrat`; ctx.letterSpacing = `${M.spacing ?? 14}px`;
+  const tw = ctx.measureText(M.text).width;
+  const tri = (p, len) => len - Math.abs(((p % (2 * len)) + 2 * len) % (2 * len) - len);
+  const x0 = 60, x1 = W - 60 - tw, y0 = 240 + size * 0.75, y1 = 1680;
+  const x = x0 + tri(t * (M.vx ?? 70) + (x1 - x0) * (M.startX ?? 0.2), x1 - x0);
+  const y = y0 + tri(t * (M.vy ?? 55) + (y1 - y0) * (M.startY ?? 0.75), y1 - y0);
+  ctx.globalAlpha = M.alpha ?? 0.22;
+  ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 8;
+  ctx.fillText(M.text, x, y);
+  ctx.restore();
+}
+
 function sceneAt(t) { return CFG.scenes.find(s => t >= s.t0 && t < s.t1) || CFG.scenes[CFG.scenes.length - 1]; }
 
 function drawScene(sc, t) {
@@ -1392,6 +1602,7 @@ function drawScene(sc, t) {
     ctx.restore();
   }
 
+  if (sc.chip) { ctx.save(); ctx.globalAlpha = clamp(local / 0.25) * (1 - exitQ); tagChip(sc.chip, sc.chipY || 300, C.gold2, local); ctx.restore(); }
   if (sc.day) drawCounter(sc, local, exitQ);
   // line timing runs from `delay` (e.g. after the counter has rolled); `stagger` spaces the lines
   const lt = local - (sc.delay || 0);
@@ -1619,6 +1830,7 @@ function frame(t, frameIdx, mime = 'image/jpeg', q = 0.95) {
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   background(t);
+  scenery(t);
   const sc = sceneAt(t);
   const hero = sc.style === 'hero' ? clamp((t - sc.t0) / 0.3) : (sc.style === 'endcard' ? clamp(1 - (t - sc.t0) / 0.6) : 0);
   rays(t, hero);
@@ -1626,12 +1838,14 @@ function frame(t, frameIdx, mime = 'image/jpeg', q = 0.95) {
   shockwaves(t);
   const [dx, dy] = shakeOffset(t);
   ctx.save(); ctx.translate(dx, dy);
+  ringLayer(t);
   drawScene(sc, t);
   ctx.restore();
   anticipation(t);
   confetti(t);
   vignette();
   progressBar(t);
+  watermark(t);
   overlays(t);
   grain(frameIdx);
   ctx.restore();

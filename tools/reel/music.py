@@ -365,6 +365,52 @@ def alarm():
     return lp(sq * gate, 6000) * 0.25
 
 
+def crickets(dur, seed=11, f=4400.0):
+    """Night crickets: little groups of high chirps."""
+    r = np.random.default_rng(seed)
+    out = np.zeros(int(dur * SR) + SR)
+    t = r.uniform(0, 0.5)
+    while t < dur:
+        for k in range(int(r.integers(2, 5))):
+            tt = tvec(0.025)
+            p = np.sin(2 * np.pi * f * tt) * np.sin(np.pi * tt / 0.025)
+            i = int((t + k * 0.034) * SR)
+            out[i : i + len(p)] += p * 0.25
+        t += r.uniform(0.4, 0.85)
+    return out[: int(dur * SR)]
+
+
+def murmur(dur):
+    """A crowd muttering: noisy formants switched on and off at syllable rate."""
+    t = tvec(dur)
+    r = np.random.default_rng(21)
+    out = np.zeros_like(t)
+    for _ in range(6):
+        noise = r.standard_normal(len(t))
+        f1, f2 = r.uniform(400, 800), r.uniform(1200, 2400)
+        s = bp(noise, f1 * 0.8, f1 * 1.2) + bp(noise, f2 * 0.85, f2 * 1.15) * 0.6
+        rate = r.uniform(4, 7)
+        gates = (r.random(int(dur * rate) + 2) > 0.35).astype(float)
+        env = lp(np.repeat(gates, int(SR / rate) + 1)[: len(t)], 12)
+        out += s * np.clip(env, 0, 1)
+    return out * adsr(len(t), 0.8, 0.3) * 0.35
+
+
+def shatter():
+    """Something brittle breaking: a crack and a spray of tiny bright pings."""
+    t = tvec(1.2)
+    r = np.random.default_rng(31)
+    out = np.zeros_like(t)
+    for _ in range(60):
+        st = r.uniform(0, 0.35) ** 1.5
+        tt = tvec(0.08)
+        p = np.sin(2 * np.pi * r.uniform(2500, 7500) * tt) * np.exp(-tt / r.uniform(0.01, 0.04))
+        i = int(st * SR)
+        out[i : i + len(p)] += p * r.uniform(0.2, 0.6)
+    crack = hp(r.standard_normal(len(t)), 2000) * np.exp(-t / 0.05)
+    return (out * 0.4 + crack * 0.6) * 0.8
+
+
 def drone(dur, root=55.0):
     t = tvec(dur)
     a1 = np.sin(2 * np.pi * root * t) * 0.5
@@ -411,6 +457,13 @@ def render(cfg):
         mix.add(s[0], creak(s[1] if len(s) > 1 else 0.8), gain=0.7, pan=-0.15, send=0.35)
     for t in mc.get("alarms", []):
         mix.add(t, alarm(), gain=0.5, pan=0.2, send=0.25)
+    for s in mc.get("crickets", []):
+        for seed, f, pan in ((11, 4400.0, -0.5), (12, 4750.0, 0.5), (13, 4100.0, 0.1)):
+            mix.add(s[0], crickets(s[1] - s[0], seed, f) * adsr(int((s[1] - s[0]) * SR), 0.5, 0.6), gain=0.22, pan=pan, send=0.3)
+    for s in mc.get("murmurs", []):
+        mix.add(s[0], murmur(s[1] - s[0]), gain=0.8, send=0.4)
+    for t in mc.get("shatters", []):
+        mix.add(t, shatter(), gain=0.7, send=0.5)
     for t in mc.get("thumps", []):
         mix.add(t, lp(kick(0.8), 2500), gain=0.7, send=0.45)
     for s in mc.get("rolls", []):

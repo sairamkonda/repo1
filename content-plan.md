@@ -14,6 +14,7 @@
 | 005 | Features Tell, Trust Sells (plan idea #004, chat format) | Sales tips | `videos/005-features-tell-trust-sells` |
 | 006 | Every No Is a Rep (plan idea #005, workout format) | Motivation | `videos/006-every-no-is-a-rep` |
 | 007 | Two Doors (plan idea #006, Join Us) | Join us | `videos/007-two-doors` |
+| 008 | From a Village Road (plan idea #007, founder's story, FGO watermark) | Motivation | `videos/008-village-road` |
 
 Videos from 002 on are made for free with `tools/reel`.
 

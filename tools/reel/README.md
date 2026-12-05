@@ -28,6 +28,19 @@ Story scenes (see `videos/007-two-doors/reel.json`):
 - Any scene can add an apply `button` with a cursor click.
 - Counters take `label` and `suffix` (for example `"SINCE 2010"`, `"+"`).
 - Extra sounds: `creaks` and `alarms`.
+Landscape and branding (see `videos/008-village-road/reel.json`):
+- `"scenery"` draws a night village with a road to the horizon behind the text scenes. Its options:
+  - `windowOn`: when the lit window appears
+  - `dawn`: horizon glow
+  - `travel`: road speed-up
+  - `sunrise`: the sun rises and the city skyline grows
+  - `lightUp`: city windows switch on
+  - `dim`: darkens the scenery
+  - `until`: when the scenery ends
+- `"ring"` puts words on two counter-rotating circles that shatter at `breakAt`.
+- `"watermark": {"text": "FGO", "alpha": 0.22, "size": 64, "vx": 70, "vy": 55}` adds a translucent mark that drifts and bounces round the frame for the whole video. Add it to any reel.json.
+- Any text scene can take a `"chip"` label above it.
+- Extra sounds: `crickets`, `murmurs` and `shatters`.
 Optional extras: `"day": [from, to]` counter, `"progress"` journey bar, `"grid": true` dot background, `"dropAt"` (seconds) for when the music drops.
 Use `"gold": [i]` to make line `i` gold.
 
