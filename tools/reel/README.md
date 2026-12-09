@@ -41,6 +41,12 @@ Landscape and branding (see `videos/008-village-road/reel.json`):
 - `"watermark": {"text": "FGO", "alpha": 0.22, "size": 64, "vx": 70, "vy": 55}` adds a translucent mark that drifts and bounces round the frame for the whole video. Add it to any reel.json.
 - Any text scene can take a `"chip"` label above it.
 - Extra sounds: `crickets`, `murmurs` and `shatters`.
+Vault scene (see `videos/009-three-habits/reel.json`):
+- `vault`: a bank-vault door with a combination dial, three indicator lights and a habit card below it.
+- `spins`: one entry per turn, `{"s": start, "c": stop, "to": dial number, "dir": 1 or -1}` (times are seconds into the scene). Each stop lights the next light and shows the matching card from `habits` (`title`, `tip`).
+- `handle` (seconds): the handle turns and the bolts slide back. `open`: the door swings past its hinge and light pours out.
+- `unlock`: the two lines shown inside the open vault (small, then big).
+- Vault sounds come from `ticks`, `rolls`, `clicks`, `clanks` and `creaks`.
 Optional extras: `"day": [from, to]` counter, `"progress"` journey bar, `"grid": true` dot background, `"dropAt"` (seconds) for when the music drops.
 Use `"gold": [i]` to make line `i` gold.
 

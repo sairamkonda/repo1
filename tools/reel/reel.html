@@ -75,6 +75,7 @@ function fit(text, family, maxW, cap) {
 
 function layoutScene(sc) {
   if (sc.style === 'chat') return layoutChat(sc);
+  if (sc.style === 'vault') return layoutVault(sc);
   if (!sc.lines) return;
   const maxW = W - 180;
   const gold = new Set(sc.gold || []);
@@ -1569,6 +1570,168 @@ function watermark(t) {
   ctx.restore();
 }
 
+// ---------- vault: a combination dial that unlocks one habit per number ----------
+
+const VAULT = { cx: 540, cy: 880, R: 300 };
+
+function layoutVault(sc) {
+  let prev = 0;  // dial angle in turns; number n sits under the pointer at -n/100
+  for (const sp of sc.spins) {
+    let end = -sp.to / 100;
+    if (sp.dir > 0) { while (end <= prev + 1) end += 1; } else { while (end >= prev - 1) end -= 1; }
+    sp.from = prev; sp.end = end; prev = end;
+  }
+}
+
+function dialAngle(sc, local) {
+  for (const sp of sc.spins) {
+    if (local < sp.s) return sp.from * Math.PI * 2;
+    if (local < sp.c) return lerp(sp.from, sp.end, easeInOut((local - sp.s) / (sp.c - sp.s))) * Math.PI * 2;
+  }
+  return sc.spins[sc.spins.length - 1].end * Math.PI * 2;
+}
+
+function steel(y0, y1, light = '#C3CBD8', dark = '#4A5366') {
+  const g = ctx.createLinearGradient(0, y0, 0, y1);
+  g.addColorStop(0, light); g.addColorStop(0.5, '#7E889A'); g.addColorStop(1, dark);
+  return g;
+}
+
+function vault(sc, t) {
+  const local = t - sc.t0, dur = sc.t1 - sc.t0;
+  const { cx, cy, R } = VAULT;
+  const enter = outBack(clamp(local / 0.45)), exitQ = clamp((local - (dur - 0.2)) / 0.2);
+  const handleQ = easeInOut(clamp((local - sc.handle) / 0.5));
+  const openQ = easeInOut(clamp((local - sc.open) / 0.7));
+  ctx.save();
+  ctx.globalAlpha = clamp(local / 0.2) * (1 - exitQ);
+  if (sc.chip) tagChip(sc.chip, 300, C.gold2, local);
+  // one light per number
+  sc.spins.forEach((sp, k) => {
+    const x = cx + (k - 1) * 74, y = 452, on = local >= sp.c, f = on ? Math.exp(-(local - sp.c) / 0.15) : 0;
+    ctx.save();
+    ctx.fillStyle = on ? C.gold2 : '#1B2236';
+    if (on) { ctx.shadowColor = 'rgba(247,170,60,0.95)'; ctx.shadowBlur = 24 + 30 * f; }
+    ctx.beginPath(); ctx.arc(x, y, 15 * (1 + 0.4 * f), 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0; ctx.lineWidth = 3; ctx.strokeStyle = on ? C.gold1 : 'rgba(255,255,255,0.25)'; ctx.stroke();
+    ctx.restore();
+  });
+
+  ctx.save();
+  ctx.translate(cx, cy); ctx.scale(0.75 + 0.25 * enter, 0.75 + 0.25 * enter); ctx.translate(-cx, -cy);
+  // frame ring and hinges
+  ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 60; ctx.shadowOffsetY = 20;
+  ctx.fillStyle = steel(cy - R - 34, cy + R + 34); ctx.beginPath(); ctx.arc(cx, cy, R + 34, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  for (const hy of [-150, 150]) { ctx.fillStyle = steel(cy + hy - 45, cy + hy + 45); ctx.beginPath(); ctx.roundRect(cx - R - 58, cy + hy - 45, 34, 90, 8); ctx.fill(); }
+  // what's inside: light
+  const ig = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+  ig.addColorStop(0, openQ > 0 ? '#FFF6DE' : '#0A0F1C'); ig.addColorStop(0.55, openQ > 0 ? C.gold2 : '#0A0F1C'); ig.addColorStop(1, openQ > 0 ? '#9A5216' : '#05080F');
+  ctx.fillStyle = ig; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+  if (openQ > 0) {
+    ctx.save(); ctx.globalAlpha *= openQ; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    const [l1, l2] = sc.unlock;
+    ctx.font = '800 46px Montserrat'; ctx.letterSpacing = '14px'; ctx.fillStyle = '#1A1206';
+    ctx.fillText(l1, cx + 7, cy - 40);
+    const s2 = fitFont(l2, '', 'Anton', 150, 2 * R - 90);
+    ctx.font = `${s2}px Anton`; ctx.letterSpacing = '3px'; ctx.fillStyle = '#0E1730';
+    ctx.fillText(l2, cx + 1, cy + 30 + s2 * CAP / 2);
+    ctx.restore();
+  }
+  // the door, hinged on the left
+  const ang = openQ * 1.95, ca = Math.cos(ang);
+  if (ca < -0.03) {  // swung past the hinge: now we see the back of the door
+    ctx.save();
+    const hx = cx - R;
+    ctx.translate(hx, cy); ctx.transform(ca, -0.12 * Math.sin(ang), 0, 1, 0, 0); ctx.translate(-hx, -cy);
+    ctx.fillStyle = steel(cy - R, cy + R, '#8E98AA', '#2E3546'); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = 12; ctx.strokeStyle = '#4F586B'; ctx.stroke();
+    ctx.restore();
+  }
+  if (ca > 0.03) {
+    ctx.save();
+    const hx = cx - R;
+    ctx.translate(hx, cy); ctx.transform(ca, -0.12 * Math.sin(ang), 0, 1, 0, 0); ctx.translate(-hx, -cy);
+    const dg = ctx.createRadialGradient(cx - 60, cy - 80, 20, cx, cy, R);
+    dg.addColorStop(0, '#3A4459'); dg.addColorStop(1, '#161C2A');
+    ctx.fillStyle = dg; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = 3;
+    for (const rr of [R - 46, R - 110]) { ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.beginPath(); ctx.arc(cx, cy, rr + 3, 0, Math.PI * 2); ctx.stroke(); }
+    // locking bolts slide inward when the handle turns
+    for (let k = 0; k < 12; k++) {
+      const a = k * Math.PI / 6, rr = R - 22 - 18 * handleQ;
+      ctx.save(); ctx.translate(cx + rr * Math.cos(a), cy + rr * Math.sin(a)); ctx.rotate(a);
+      ctx.fillStyle = steel(-10, 10, '#D5DCE7', '#5A6376'); ctx.beginPath(); ctx.roundRect(-14, -10, 28, 20, 6); ctx.fill();
+      ctx.restore();
+    }
+    // spoked handle
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.PI / 4 + handleQ * Math.PI / 2);
+    for (let k = 0; k < 4; k++) {
+      ctx.rotate(Math.PI / 2);
+      ctx.fillStyle = steel(-9, 9, '#D9E0EA', '#5D6779'); ctx.beginPath(); ctx.roundRect(150, -9, 104, 18, 9); ctx.fill();
+      ctx.fillStyle = steel(-24, 24, '#E8EDF4', '#6A7487'); ctx.beginPath(); ctx.arc(258, 0, 24, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+    // combination dial
+    const da = dialAngle(sc, local);
+    ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 30;
+    ctx.fillStyle = steel(cy - 150, cy + 150, '#E3E8F0', '#5B6577'); ctx.beginPath(); ctx.arc(cx, cy, 150, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#1A2130'; ctx.beginPath(); ctx.arc(cx, cy, 136, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(da);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '700 22px Montserrat'; ctx.letterSpacing = '0px';
+    for (let n = 0; n < 100; n++) {
+      const a = n / 100 * Math.PI * 2 - Math.PI / 2, major = n % 10 === 0, mid = n % 5 === 0;
+      ctx.strokeStyle = major ? '#FFFFFF' : 'rgba(255,255,255,0.5)'; ctx.lineWidth = major ? 4 : 2;
+      const r0 = major ? 112 : mid ? 120 : 125;
+      ctx.beginPath(); ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); ctx.lineTo(Math.cos(a) * 134, Math.sin(a) * 134); ctx.stroke();
+      if (major) { ctx.save(); ctx.translate(Math.cos(a) * 92, Math.sin(a) * 92); ctx.rotate(a + Math.PI / 2); ctx.fillStyle = '#E6EBF3'; ctx.fillText(String(n), 0, 0); ctx.restore(); }
+    }
+    ctx.restore();
+    ctx.fillStyle = steel(cy - 56, cy + 56, '#EEF2F7', '#6A7487'); ctx.beginPath(); ctx.arc(cx, cy, 56, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.25)'; for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12 + da; ctx.fillRect(cx + Math.cos(a) * 50 - 2, cy + Math.sin(a) * 50 - 2, 4, 4); }
+    ctx.fillStyle = `rgba(0,0,0,${0.45 * openQ})`; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  // pointer at the top of the dial, flashing on each click
+  if (openQ < 0.2) {
+    const last = sc.spins.filter(sp => local >= sp.c).pop();
+    const f = last ? Math.exp(-(local - last.c) / 0.2) : 0;
+    ctx.save(); ctx.globalAlpha *= 1 - openQ / 0.2;
+    ctx.fillStyle = C.gold2; ctx.shadowColor = 'rgba(247,170,60,0.9)'; ctx.shadowBlur = 16 + 40 * f;
+    quad([[cx - 16, cy - 186], [cx + 16, cy - 186], [cx, cy - 158]]); ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+  if (openQ > 0) {  // light pouring out
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const sg = ctx.createRadialGradient(cx, cy, R * 0.5, cx, cy, 950);
+    sg.addColorStop(0, `rgba(255,205,120,${0.5 * openQ})`); sg.addColorStop(1, 'rgba(255,205,120,0)');
+    ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+    rays(t, openQ * 0.8);
+  }
+  // the habit each number unlocks
+  sc.spins.forEach((sp, k) => {
+    const end = k + 1 < sc.spins.length ? sc.spins[k + 1].c : sc.handle + 0.25;
+    const lt = local - sp.c; if (lt < 0 || local > end + 0.2) return;
+    const a = outCubic(clamp(lt / 0.3)) * (1 - clamp((local - end) / 0.2));
+    const hb = sc.habits[k], dy = 30 * (1 - outCubic(clamp(lt / 0.3)));
+    ctx.save();
+    ctx.globalAlpha *= a; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.font = '800 32px Montserrat'; ctx.letterSpacing = '12px'; ctx.fillStyle = C.gold2;
+    ctx.fillText(`HABIT 0${k + 1}`, W / 2 + 6, 1300 + dy);
+    const ts = fitFont(hb.title, '', 'Anton', 130, W - 180);
+    ctx.font = `${ts}px Anton`; ctx.letterSpacing = '3px'; ctx.fillStyle = '#FFFFFF';
+    ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 24;
+    ctx.fillText(hb.title, W / 2 + 1, 1310 + ts * CAP + dy);
+    ctx.font = '700 40px Montserrat'; ctx.letterSpacing = '0px'; ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.fillText(hb.tip, W / 2, 1310 + ts * CAP + 74 + dy);
+    ctx.restore();
+  });
+  ctx.restore();
+}
+
 function sceneAt(t) { return CFG.scenes.find(s => t >= s.t0 && t < s.t1) || CFG.scenes[CFG.scenes.length - 1]; }
 
 function drawScene(sc, t) {
@@ -1588,6 +1751,7 @@ function drawScene(sc, t) {
   if (sc.style === 'doors') return doors(sc, t);
   if (sc.style === 'loop') return loopScene(sc, t);
   if (sc.style === 'path') return pathScene(sc, t);
+  if (sc.style === 'vault') return vault(sc, t);
   if (sc.style === 'complete') drawComplete(sc, local, exitQ);
 
   if (sc.style === 'clock') {

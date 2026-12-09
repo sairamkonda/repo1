@@ -15,6 +15,7 @@
 | 006 | Every No Is a Rep (plan idea #005, workout format) | Motivation | `videos/006-every-no-is-a-rep` |
 | 007 | Two Doors (plan idea #006, Join Us) | Join us | `videos/007-two-doors` |
 | 008 | From a Village Road (plan idea #007, founder's story, FGO watermark) | Motivation | `videos/008-village-road` |
+| 009 | 3 Habits of Top Sellers (plan idea #008, vault format) | Sales tips | `videos/009-three-habits` |
 
 Videos from 002 on are made for free with `tools/reel`.
 
