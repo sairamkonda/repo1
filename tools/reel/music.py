@@ -411,6 +411,19 @@ def shatter():
     return (out * 0.4 + crack * 0.6) * 0.8
 
 
+def shimmer_grains(dur, seed=5, root=81):
+    """Glitter for flying dots: tiny bell grains on a pentatonic scale, densest mid-way. Returns (offset, signal, pan)."""
+    r = np.random.default_rng(seed)
+    scale = [0, 3, 5, 7, 10]
+    t = tvec(0.3)
+    grains = []
+    for _ in range(int(dur * 36)):
+        f = hz(root + scale[r.integers(5)] + 12 * r.integers(0, 2))
+        g = (np.sin(2 * np.pi * f * t) + 0.3 * np.sin(2 * np.pi * f * 2.76 * t)) * np.exp(-t / 0.06) * (0.5 + 0.5 * r.random())
+        grains.append((r.beta(2, 2) * dur, g, r.uniform(-0.8, 0.8)))
+    return grains
+
+
 def drone(dur, root=55.0):
     t = tvec(dur)
     a1 = np.sin(2 * np.pi * root * t) * 0.5
@@ -464,6 +477,9 @@ def render(cfg):
         mix.add(s[0], murmur(s[1] - s[0]), gain=0.8, send=0.4)
     for t in mc.get("shatters", []):
         mix.add(t, shatter(), gain=0.7, send=0.5)
+    for s in mc.get("shimmers", []):
+        for off, g, pan in shimmer_grains(s[1] - s[0], seed=int(s[0] * 100)):
+            mix.add(s[0] + off, g, gain=0.11, pan=pan, send=0.5)
     for t in mc.get("thumps", []):
         mix.add(t, lp(kick(0.8), 2500), gain=0.7, send=0.45)
     for s in mc.get("rolls", []):

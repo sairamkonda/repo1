@@ -62,6 +62,7 @@ async function setup(cfg) {
   }));
 
   if (cfg.scenery) setupScenery();
+  if (cfg.swarm) setupSwarm();
   for (const sc of cfg.scenes) layoutScene(sc);
   return { cap: CAP, scenes: cfg.scenes.length };
 }
@@ -87,6 +88,7 @@ function layoutScene(sc) {
     if (sc.style === 'impact') cap = i === 0 ? 170 : 300;
     if (sc.style === 'complete') cap = 420;
     if (sc.style === 'strike' && i === 0) cap = 250;
+    if (sc.maxSize) cap = Math.min(cap, sc.maxSize);
     const size = fit(txt, 'Anton', maxW, cap);
     return { txt, size, gold: gold.has(i) };
   });
@@ -1570,6 +1572,209 @@ function watermark(t) {
   ctx.restore();
 }
 
+// ---------- swarm: thousands of dots (one per career) that grow from one and form numbers ----------
+
+let SW = null;
+const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+
+// sunflower (phyllotaxis) layout: dot k sits at radius c*sqrt(k), turned by the golden angle
+function sunflowerRel(n, R, hole = 0) {
+  const rel = new Float32Array(n * 2), c = R / Math.sqrt(n + hole);
+  for (let i = 0; i < n; i++) {
+    const k = i + hole, r = c * Math.sqrt(k + 0.5), a = k * GOLDEN;
+    rel[2 * i] = r * Math.cos(a); rel[2 * i + 1] = r * Math.sin(a);
+  }
+  return rel;
+}
+
+// spread n points over the filled pixels of a big Anton word
+function sampleText(text, cy, h, w, seed, n) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.font = '100px Anton'; g.letterSpacing = '0px';
+  const size = Math.min(h / CAP, (w || 960) * 100 / g.measureText(text).width);
+  g.font = `${size}px Anton`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = '#fff';
+  g.fillText(text, W / 2, cy + size * CAP / 2);
+  const data = g.getImageData(0, 0, W, H).data, cand = [];
+  for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) if (data[(y * W + x) * 4 + 3] > 140) cand.push(x, y);
+  const m = cand.length / 2, r = rng(seed), idx = Array.from({ length: m }, (_, k) => k);
+  for (let k = m - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [idx[k], idx[j]] = [idx[j], idx[k]]; }
+  const pts = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) { const k = idx[i % m]; pts[2 * i] = cand[2 * k] + (r() - 0.5) * 2; pts[2 * i + 1] = cand[2 * k + 1] + (r() - 0.5) * 2; }
+  return { pts, dot: clamp(0.62 * Math.sqrt(m * 4 / n), 1.4, 3.2) };
+}
+
+function setupSwarm() {
+  const S = CFG.swarm, n = S.n || 10000, G = S.grow, r = rng(S.seed || 5);
+  const gMax = Math.log2(n), T = G.t1 - G.t0, p = G.pace ?? 0.6;
+  SW = { n, gMax, X: new Float32Array(n), Y: new Float32Array(n), Rr: new Float32Array(n),
+         birth: new Float32Array(n), delay: new Float32Array(n), amp: new Float32Array(n), kick: new Float32Array(n), buckets: [[], [], [], [], []] };
+  for (let i = 0; i < n; i++) {
+    const g = i === 0 ? 0 : (i < 64 ? Math.floor(Math.log2(i)) + 1 : Math.log2(i + 1));
+    SW.birth[i] = i === 0 ? G.seed : G.t0 + T * Math.pow(Math.max(0, g - 1) / (gMax - 1), p);
+    SW.delay[i] = r(); SW.amp[i] = (r() - 0.5) * 0.7; SW.kick[i] = r();
+    SW.buckets[r() < 0.05 ? 4 : Math.floor(r() * 4)].push(i);
+  }
+  const sunDot = R => clamp(0.32 * Math.sqrt(Math.PI * R * R / n), 1.4, 3.2);  // small enough that each dot stays separate
+  SW.shapes = [{ t: -1e9, kind: 'sun', cx: G.cx, cy: G.cy, rel: sunflowerRel(n, G.r), dot: sunDot(G.r) }];
+  for (const k of S.shapes) {
+    const sh = { t: k.t, dur: k.dur ?? 0.8, spread: k.spread ?? 0.25, burst: k.burst || 0 };
+    if (k.text) Object.assign(sh, { kind: 'pts', cx: W / 2, cy: k.cy }, sampleText(k.text, k.cy, k.h || 480, k.w, (S.seed || 5) + k.t * 10, n));
+    else if (k.sunflower) { const f = k.sunflower; Object.assign(sh, { kind: 'sun', cx: f.cx, cy: f.cy, rel: sunflowerRel(n, f.r, f.hole || 0), dot: sunDot(f.r) }); }
+    else if (k.implode) Object.assign(sh, { kind: 'implode', cx: k.implode[0], cy: k.implode[1], dot: 0.8 });
+    SW.shapes.push(sh);
+  }
+}
+
+// continuous generation count while the first dot keeps dividing
+function swarmGen(t) {
+  const G = CFG.swarm.grow;
+  if (t < G.t0) return 0;
+  return Math.min(SW.gMax, 1 + (SW.gMax - 1) * Math.pow(clamp((t - G.t0) / (G.t1 - G.t0)), 1 / (G.pace ?? 0.6)));
+}
+
+function swarmHold(sh, i, t, out, scale = 1) {
+  let x, y;
+  if (sh.kind === 'sun') {
+    const a = 0.1 * t, ca = Math.cos(a), sa = Math.sin(a), rx = sh.rel[2 * i] * scale, ry = sh.rel[2 * i + 1] * scale;
+    x = sh.cx + rx * ca - ry * sa; y = sh.cy + rx * sa + ry * ca;
+  } else if (sh.kind === 'pts') { x = sh.pts[2 * i]; y = sh.pts[2 * i + 1]; }
+  else { x = sh.cx; y = sh.cy; }
+  if (sh.kind !== 'implode') { x += 1.3 * Math.sin(t * 1.4 + i * 0.37); y += 1.3 * Math.cos(t * 1.2 + i * 0.61); }
+  out[0] = x; out[1] = y;
+}
+
+function swarm(t) {
+  const S = CFG.swarm; if (!S || !SW || t > (S.until ?? 1e9)) return;
+  const G = S.grow, n = SW.n, X = SW.X, Y = SW.Y, Rr = SW.Rr, A = [0, 0], B = [0, 0];
+  if (t < G.seed) return;
+  let k = 0; while (k + 1 < SW.shapes.length && SW.shapes[k + 1].t <= t) k++;
+  let fade = 1, glowAt = null;
+  const vis = new Uint8Array(n);
+
+  if (k === 0) {
+    // one dot that keeps dividing; the camera pulls back as the sunflower fills
+    const sh = SW.shapes[0], g = swarmGen(t);
+    const c = G.r / Math.sqrt(n);
+    const rv = lerp(G.first ?? 70, G.r, Math.pow(Math.max(0, g - 1) / (SW.gMax - 1), 0.8));
+    const s = t < G.t0 ? 1 : rv / (c * Math.sqrt(Math.pow(2, Math.max(1, g))));
+    let beat = 0;
+    for (const hb of CFG.music.heartbeats || []) {
+      if (t >= hb) beat += Math.exp(-(t - hb) / 0.12);
+      if (t >= hb + 0.18) beat += 0.6 * Math.exp(-(t - hb - 0.18) / 0.12);
+    }
+    const big = 20 * (1 + 0.35 * Math.min(beat, 1.4));
+    for (let i = 0; i < n; i++) {
+      const b = SW.birth[i]; if (t < b) continue;
+      vis[i] = 1;
+      swarmHold(sh, i, t, B, s);
+      let j = i; if (i > 0) j = i - Math.pow(2, Math.floor(Math.log2(i)));
+      swarmHold(sh, j, t, A, s);
+      const e = outBack(clamp((t - b) / 0.4));
+      X[i] = lerp(A[0], B[0], e); Y[i] = lerp(A[1], B[1], e);
+      Rr[i] = (i === 0 && t < G.t0 ? big : Math.min(14, sh.dot * Math.pow(s, 0.8))) * (0.4 + 0.6 * clamp((t - b) / 0.15));
+    }
+    if (t < G.t0 + 0.6) glowAt = [X[0], Y[0], (1 - clamp((t - G.t0) / 0.6)) * (0.6 + 0.4 * Math.min(beat, 1))];
+  } else {
+    const prev = SW.shapes[k - 1], cur = SW.shapes[k];
+    for (let i = 0; i < n; i++) {
+      vis[i] = 1;
+      const q = clamp((t - cur.t - SW.delay[i] * cur.spread) / cur.dur), e = easeInOut(q);
+      swarmHold(cur, i, t, B);
+      if (q >= 1) { X[i] = B[0]; Y[i] = B[1]; Rr[i] = cur.dot; continue; }
+      swarmHold(prev, i, t, A);
+      if (q <= 0) { X[i] = A[0]; Y[i] = A[1]; Rr[i] = prev.dot; continue; }
+      // curved flight: sideways swing plus an optional outward burst
+      const dx = B[0] - A[0], dy = B[1] - A[1];
+      let px = (A[0] + B[0]) / 2 - dy * SW.amp[i], py = (A[1] + B[1]) / 2 + dx * SW.amp[i];
+      if (cur.burst) {
+        const ox = A[0] - prev.cx, oy = A[1] - prev.cy, d = Math.hypot(ox, oy) + 1, f = cur.burst * (250 + 650 * SW.kick[i]);
+        px += ox / d * f; py += oy / d * f;
+      }
+      const u = 1 - e;
+      X[i] = u * u * A[0] + 2 * u * e * px + e * e * B[0];
+      Y[i] = u * u * A[1] + 2 * u * e * py + e * e * B[1];
+      Rr[i] = lerp(prev.dot, cur.dot, e);
+    }
+    if (cur.kind === 'implode') {
+      const q = clamp((t - cur.t) / (cur.dur + cur.spread));
+      fade = 1 - clamp((q - 0.8) / 0.2);
+      glowAt = [cur.cx, cur.cy, Math.pow(q, 3)];
+    }
+  }
+
+  // nervous shiver before the drop
+  for (const [a, b] of S.shiver || []) {
+    if (t < a || t >= b) continue;
+    const amp = 8 * Math.pow((t - a) / (b - a), 2);
+    for (let i = 0; i < n; i++) { X[i] += amp * Math.sin(i * 1.7 + t * 61); Y[i] += amp * Math.cos(i * 2.3 + t * 57); }
+  }
+
+  ctx.save();
+  ctx.globalAlpha = fade;
+  if (glowAt && glowAt[2] > 0) {
+    ctx.globalCompositeOperation = 'lighter';
+    const rg = ctx.createRadialGradient(glowAt[0], glowAt[1], 0, glowAt[0], glowAt[1], 260);
+    rg.addColorStop(0, `rgba(255,200,110,${0.55 * glowAt[2]})`); rg.addColorStop(1, 'rgba(255,200,110,0)');
+    ctx.fillStyle = rg; ctx.fillRect(glowAt[0] - 260, glowAt[1] - 260, 520, 520);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  ctx.shadowColor = 'rgba(255,165,50,0.75)'; ctx.shadowBlur = 14;
+  SW.buckets.forEach((list, bi) => {
+    ctx.beginPath();
+    for (const i of list) { if (!vis[i]) continue; const r = Rr[i]; if (r <= 0.05) continue; ctx.moveTo(X[i] + r, Y[i]); ctx.arc(X[i], Y[i], r, 0, Math.PI * 2); }
+    if (bi === 4) { ctx.fillStyle = '#FFF4DC'; ctx.globalAlpha = fade; }
+    else { ctx.fillStyle = goldFill(120, 960, 380, 1400); ctx.globalAlpha = fade * (0.78 + 0.22 * Math.sin(t * 4 + bi * 1.7)); }
+    ctx.fill();
+  });
+  ctx.restore();
+
+  swarmYear(t);
+  swarmYou(t);
+}
+
+// year counter that rolls while the dots multiply
+function swarmYear(t) {
+  const Y = CFG.swarm.year; if (!Y || t < Y.t0 || t > Y.t1) return;
+  const q = clamp((t - Y.t0) / (Y.t1 - Y.t0 - 0.6));  // lands on the last year, holds, then fades before t1
+  const yr = Math.round(lerp(Y.from, Y.to, easeInOut(q)));
+  const a = clamp((t - Y.t0) / 0.3) * (1 - clamp((t - (Y.t1 - 0.3)) / 0.3));
+  ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center';
+  ctx.font = '800 36px Montserrat'; ctx.letterSpacing = '12px'; ctx.fillStyle = '#C9D3E6';
+  ctx.fillText(Y.label || 'HYDERABAD', W / 2 + 6, Y.y - 175);
+  ctx.font = '170px Anton'; ctx.letterSpacing = '4px';
+  ctx.shadowColor = 'rgba(247,160,40,0.6)'; ctx.shadowBlur = 36;
+  ctx.fillStyle = goldFill(W / 2 - 200, W / 2 + 200, Y.y - 130, Y.y);
+  ctx.fillText(String(yr), W / 2, Y.y);
+  ctx.restore();
+}
+
+// an empty slot in the middle of the dots, then a new white dot fills it
+function swarmYou(t) {
+  const U = CFG.swarm.you; if (!U || t < U.from) return;
+  const imp = SW.shapes.find(s => s.kind === 'implode');
+  let x = U.x, y = U.y, a = 1;
+  if (imp && t > imp.t) {
+    const e = easeInOut(clamp((t - imp.t) / imp.dur));
+    x = lerp(U.x, imp.cx, e); y = lerp(U.y, imp.cy, e); a = 1 - clamp((e - 0.8) / 0.2);
+  }
+  ctx.save(); ctx.globalAlpha = a;
+  if (t < U.t) {  // blinking empty slot
+    const bl = 0.35 + 0.65 * (0.5 + 0.5 * Math.cos((t - U.from) * Math.PI * 2 * 1.6));
+    ctx.globalAlpha = a * bl * clamp((t - U.from) / 0.3);
+    ctx.setLineDash([7, 7]); ctx.lineWidth = 3; ctx.strokeStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.arc(x, y, 22, 0, Math.PI * 2); ctx.stroke();
+  } else {
+    const q = clamp((t - U.t) / 0.35), r = 13 * outBack(q);
+    const rip = (t - U.t) % 1.2 / 1.2;
+    ctx.strokeStyle = `rgba(255,255,255,${0.7 * (1 - rip)})`; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(x, y, 20 + 90 * outCubic(rip), 0, Math.PI * 2); ctx.stroke();
+    ctx.shadowColor = 'rgba(255,255,255,0.95)'; ctx.shadowBlur = 30; ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.arc(x, y, Math.max(0, r), 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
 // ---------- vault: a combination dial that unlocks one habit per number ----------
 
 const VAULT = { cx: 540, cy: 880, R: 300 };
@@ -2002,6 +2207,7 @@ function frame(t, frameIdx, mime = 'image/jpeg', q = 0.95) {
   shockwaves(t);
   const [dx, dy] = shakeOffset(t);
   ctx.save(); ctx.translate(dx, dy);
+  swarm(t);
   ringLayer(t);
   drawScene(sc, t);
   ctx.restore();

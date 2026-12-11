@@ -47,6 +47,20 @@ Vault scene (see `videos/009-three-habits/reel.json`):
 - `handle` (seconds): the handle turns and the bolts slide back. `open`: the door swings past its hinge and light pours out.
 - `unlock`: the two lines shown inside the open vault (small, then big).
 - Vault sounds come from `ticks`, `rolls`, `clicks`, `clanks` and `creaks`.
+Dot swarm (see `videos/010-every-dot-a-career/reel.json`):
+- `"swarm"` draws `n` dots (10,000 by default) as a layer behind the text scenes.
+- `grow`: one dot appears at `seed`, keeps dividing from `t0` and fills a sunflower spiral (`cx`, `cy`, radius `r`) by `t1`. `pace` sets how quickly the divisions speed up. The dot pulses on the music's `heartbeats`.
+- `year`: a year counter (`from` to `to`, with a small `label`) that rolls while the dots grow.
+- `shapes`: what the dots fly into, in time order. Each entry has `t`, `dur` and `spread` (random start delay) and one of these:
+  - `text`: a big Anton word or number centred on `cy`, with height `h` and an optional max width `w`
+  - `sunflower`: `{cx, cy, r, hole}`, which leaves an empty space in the middle
+  - `implode`: `[x, y]`, where every dot rushes into one point
+  
+  Add `"burst": 1` to make the dots explode outward before they reform.
+- `shiver`: `[[from, to]]` windows where the dots tremble more and more.
+- `you`: `{from, t, x, y}` shows a blinking empty slot from `from`, then a white dot pops in at `t`.
+- Text scenes can take `"maxSize"` to keep their lines smaller.
+- Sound: `shimmers` (`[[from, to]]`) adds glittering bell grains for flying dots.
 Optional extras: `"day": [from, to]` counter, `"progress"` journey bar, `"grid": true` dot background, `"dropAt"` (seconds) for when the music drops.
 Use `"gold": [i]` to make line `i` gold.
 

@@ -16,6 +16,7 @@
 | 007 | Two Doors (plan idea #006, Join Us) | Join us | `videos/007-two-doors` |
 | 008 | From a Village Road (plan idea #007, founder's story, FGO watermark) | Motivation | `videos/008-village-road` |
 | 009 | 3 Habits of Top Sellers (plan idea #008, vault format) | Sales tips | `videos/009-three-habits` |
+| 010 | Every Dot Is a Career (plan idea #009, milestones, 10,000-dot swarm) | Wins & culture | `videos/010-every-dot-a-career` |
 
 Videos from 002 on are made for free with `tools/reel`.
 
