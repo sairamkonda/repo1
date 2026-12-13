@@ -411,6 +411,26 @@ def shatter():
     return (out * 0.4 + crack * 0.6) * 0.8
 
 
+def birds(dur, seed=21):
+    """Sunday-morning birdsong: short phrases of 2-5 rising or falling chirps."""
+    r = np.random.default_rng(seed)
+    n = int(dur * SR)
+    out = np.zeros(n)
+    t = r.uniform(0.2, 0.9)
+    while t < dur - 0.4:
+        f0 = r.uniform(2600, 4200)
+        for _ in range(r.integers(2, 6)):
+            d = r.uniform(0.04, 0.09)
+            tt = tvec(d)
+            f = f0 * (1 + r.uniform(0.15, 0.45) * tt / d) if r.random() < 0.6 else f0 * (1.35 - 0.35 * tt / d)
+            c = np.sin(2 * np.pi * np.cumsum(f) / SR + 0.8 * np.sin(2 * np.pi * 55 * tt)) * np.sin(np.pi * tt / d) ** 2
+            i = int(t * SR)
+            out[i : i + len(c)] += c[: max(0, n - i)]
+            t += d + r.uniform(0.02, 0.07)
+        t += r.uniform(0.5, 1.6)
+    return out * 0.3
+
+
 def shimmer_grains(dur, seed=5, root=81):
     """Glitter for flying dots: tiny bell grains on a pentatonic scale, densest mid-way. Returns (offset, signal, pan)."""
     r = np.random.default_rng(seed)
@@ -473,6 +493,9 @@ def render(cfg):
     for s in mc.get("crickets", []):
         for seed, f, pan in ((11, 4400.0, -0.5), (12, 4750.0, 0.5), (13, 4100.0, 0.1)):
             mix.add(s[0], crickets(s[1] - s[0], seed, f) * adsr(int((s[1] - s[0]) * SR), 0.5, 0.6), gain=0.22, pan=pan, send=0.3)
+    for s in mc.get("birds", []):
+        for seed, pan in ((21, -0.55), (22, 0.5)):
+            mix.add(s[0], birds(s[1] - s[0], seed) * adsr(int((s[1] - s[0]) * SR), 0.4, 0.6), gain=0.35, pan=pan, send=0.45)
     for s in mc.get("murmurs", []):
         mix.add(s[0], murmur(s[1] - s[0]), gain=0.8, send=0.4)
     for t in mc.get("shatters", []):

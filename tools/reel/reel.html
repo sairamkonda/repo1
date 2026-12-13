@@ -63,6 +63,7 @@ async function setup(cfg) {
 
   if (cfg.scenery) setupScenery();
   if (cfg.swarm) setupSwarm();
+  if (cfg.tracker) setupTracker();
   for (const sc of cfg.scenes) layoutScene(sc);
   return { cap: CAP, scenes: cfg.scenes.length };
 }
@@ -1775,6 +1776,233 @@ function swarmYou(t) {
   ctx.restore();
 }
 
+// ---------- tracker: a habit-tracker week, a 1%-of-a-day ring, a year that fills, a compounding curve ----------
+
+const WEEK = { tile: 104, gap: 18 };
+const CAL = { pitch: 30, tile: 24, colGap: 60, rowGap: 34, label: 36 };
+const CHART = { x0: 140, x1: 940, base: 1460, top: 660 };
+let CAL_POS = null;
+
+function setupTracker() {
+  // a year that starts on a Monday; months in 3 columns x 4 rows, Monday-first weeks
+  const lens = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const bw = 7 * CAL.pitch - (CAL.pitch - CAL.tile), bh = CAL.label + 6 * CAL.pitch;
+  const gw = 3 * bw + 2 * CAL.colGap, gh = 4 * bh + 3 * CAL.rowGap;
+  const x0 = W / 2 - gw / 2, y0 = (CFG.tracker.year.cy || 960) - gh / 2;
+  CAL_POS = { days: [], months: [] };
+  let d = 0;
+  lens.forEach((len, m) => {
+    const bx = x0 + (m % 3) * (bw + CAL.colGap), by = y0 + Math.floor(m / 3) * (bh + CAL.rowGap);
+    CAL_POS.months.push({ x: bx, y: by + 26 });
+    const first = d % 7;
+    for (let k = 0; k < len; k++, d++) {
+      const cell = first + k;
+      CAL_POS.days.push({ x: bx + (cell % 7) * CAL.pitch + CAL.tile / 2, y: by + CAL.label + Math.floor(cell / 7) * CAL.pitch + CAL.tile / 2 });
+    }
+  });
+}
+
+function weekTileCenter(i, y) { const w = 7 * WEEK.tile + 6 * WEEK.gap; return [W / 2 - w / 2 + i * (WEEK.tile + WEEK.gap) + WEEK.tile / 2, y]; }
+
+function goldTile(cx, cy, size, glow) {
+  ctx.save();
+  if (glow) { ctx.shadowColor = `rgba(247,160,40,${0.7 * glow})`; ctx.shadowBlur = 26 * glow; }
+  ctx.fillStyle = goldFill(cx - size / 2, cx + size / 2, cy - size / 2, cy + size / 2);
+  ctx.beginPath(); ctx.roundRect(cx - size / 2, cy - size / 2, size, size, size * 0.2); ctx.fill();
+  ctx.restore();
+}
+
+function tileCheck(cx, cy, size, q) {
+  if (q <= 0) return;
+  const s = size * 0.3;
+  checkPath([[cx - s, cy + s * 0.05], [cx - s * 0.3, cy + s * 0.7], [cx + s, cy - s * 0.6]], q, size * 0.11, C.navy1, null);
+}
+
+function weekStrip(T, t, alpha) {
+  const W7 = T.week, y = W7.y, tick = W7.sundayTick, labels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  ctx.save(); ctx.globalAlpha = alpha;
+  for (let i = 0; i < 7; i++) {
+    const [cx, cy] = weekTileCenter(i, y), sun = i === 6;
+    ctx.font = '800 36px Montserrat'; ctx.letterSpacing = '0px'; ctx.textAlign = 'center';
+    ctx.fillStyle = sun ? C.gold2 : '#AEB8CC';
+    ctx.fillText(labels[i], cx, cy - WEEK.tile / 2 - 24);
+    const done = !sun || t >= tick;
+    if (done) {
+      const q = sun ? clamp((t - tick) / 0.35) : 1;
+      const size = WEEK.tile * (sun ? outBack(q) : 1);
+      goldTile(cx, cy, size, sun ? 1 - 0.5 * q : 0.35);
+      tileCheck(cx, cy, WEEK.tile, sun ? clamp((t - tick - 0.1) / 0.25) : 1);
+    } else {
+      const bl = 0.45 + 0.55 * (0.5 + 0.5 * Math.cos(t * Math.PI * 2 * 1.2));
+      ctx.save(); ctx.globalAlpha = alpha * bl;
+      ctx.setLineDash([12, 10]); ctx.lineWidth = 4; ctx.strokeStyle = '#FFFFFF';
+      ctx.beginPath(); ctx.roundRect(cx - WEEK.tile / 2 + 2, cy - WEEK.tile / 2 + 2, WEEK.tile - 4, WEEK.tile - 4, 20); ctx.stroke();
+      ctx.restore();
+      ctx.font = '800 26px Montserrat'; ctx.letterSpacing = '4px'; ctx.fillStyle = C.gold1;
+      ctx.fillText('TODAY', cx + 2, cy + WEEK.tile / 2 + 44);
+    }
+  }
+  if (t >= tick) {  // streak badge
+    const q = clamp((t - tick - 0.25) / 0.35);
+    ctx.globalAlpha = alpha * q;
+    ctx.font = '800 44px Montserrat, "Noto Color Emoji"'; ctx.letterSpacing = '6px'; ctx.textAlign = 'center';
+    ctx.fillStyle = C.gold1; ctx.shadowColor = 'rgba(247,160,40,0.6)'; ctx.shadowBlur = 20;
+    ctx.fillText('🔥 7/7 DAYS', W / 2, y + WEEK.tile / 2 + 90 + 20 * (1 - outCubic(q)));
+  }
+  ctx.restore();
+}
+
+// 24-hour ring with a 1% slice
+function dayRing(T, t) {
+  const R = T.ring; if (t < R.t0 || t >= R.t1) return;
+  const local = t - R.t0, a = clamp(local / 0.3) * (1 - clamp((t - (R.t1 - 0.25)) / 0.25));
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.lineWidth = 34; ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+  ctx.beginPath(); ctx.arc(R.cx, R.cy, R.r, 0, Math.PI * 2); ctx.stroke();
+  for (let h = 0; h < 24; h++) {
+    const th = -Math.PI / 2 + h / 24 * Math.PI * 2, big = h % 6 === 0;
+    ctx.strokeStyle = big ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.22)'; ctx.lineWidth = big ? 5 : 3;
+    ctx.beginPath(); ctx.moveTo(R.cx + Math.cos(th) * (R.r + 30), R.cy + Math.sin(th) * (R.r + 30));
+    ctx.lineTo(R.cx + Math.cos(th) * (R.r + (big ? 58 : 46)), R.cy + Math.sin(th) * (R.r + (big ? 58 : 46))); ctx.stroke();
+  }
+  // the 1% slice (3.6 degrees), drawn then pulsing
+  const q = outCubic(clamp((local - 0.5) / 0.5)), pulse = 0.5 + 0.5 * Math.sin(local * 6);
+  if (q > 0) {
+    ctx.save(); ctx.lineCap = 'butt'; ctx.lineWidth = 50;
+    ctx.shadowColor = 'rgba(255,170,60,0.95)'; ctx.shadowBlur = 30 + 20 * pulse;
+    ctx.strokeStyle = C.gold2;
+    ctx.beginPath(); ctx.arc(R.cx, R.cy, R.r, -Math.PI / 2, -Math.PI / 2 + q * Math.PI * 2 * 0.01); ctx.stroke();
+    ctx.restore();
+    // callout to the slice
+    const th = -Math.PI / 2 + Math.PI * 0.01, px = R.cx + Math.cos(th) * (R.r + 34), py = R.cy + Math.sin(th) * (R.r + 34);
+    const c = clamp((local - 0.9) / 0.3);
+    ctx.globalAlpha = a * c; ctx.strokeStyle = C.gold1; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + 70, py - 70); ctx.lineTo(px + 170, py - 70); ctx.stroke();
+    ctx.font = '800 34px Montserrat'; ctx.letterSpacing = '3px'; ctx.textAlign = 'left'; ctx.fillStyle = C.gold1;
+    ctx.fillText('14 MIN', px + 180, py - 58);
+    ctx.globalAlpha = a;
+  }
+  // centre: 1% = 14 minutes
+  const c1 = clamp((local - 0.6) / 0.35), c2 = clamp((local - 1.2) / 0.4);
+  ctx.textAlign = 'center';
+  ctx.save(); ctx.globalAlpha = a * c1;
+  ctx.font = '230px Anton'; ctx.letterSpacing = '0px';
+  ctx.shadowColor = 'rgba(247,160,40,0.6)'; ctx.shadowBlur = 40;
+  ctx.fillStyle = goldFill(R.cx - 120, R.cx + 120, R.cy - 150, R.cy + 40);
+  const s = 1.25 - 0.25 * outBack(c1);
+  ctx.translate(R.cx, R.cy); ctx.scale(s, s); ctx.fillText('1%', 0, 50);
+  ctx.restore();
+  ctx.globalAlpha = a * c2;
+  ctx.font = '800 40px Montserrat'; ctx.letterSpacing = '6px'; ctx.fillStyle = '#FFFFFF';
+  ctx.fillText('OF YOUR DAY', R.cx + 3, R.cy + 118 + 16 * (1 - outCubic(c2)));
+  ctx.restore();
+}
+
+function calFill(T, d) {
+  const [a, b] = T.year.fill;
+  return d < 7 ? -1 : a + (b - a) * Math.pow((d - 7) / 357, 0.6);
+}
+
+function curvePoint(d, ratePerDay) {
+  const span = Math.pow(1.01, 364) - 1;  // 1.01 growth fills the chart height; 0.99 dips just below the baseline
+  return [lerp(CHART.x0, CHART.x1, d / 364), CHART.base + (CHART.top - CHART.base) * (Math.pow(ratePerDay, d) - 1) / span];
+}
+
+function yearAndCurve(T, t) {
+  const Y = T.year, K = T.curve;
+  if (t < Y.t0 || t >= K.t1 + 0.35) return;
+  const local = t - Y.t0, out = 1 - clamp((t - K.t1) / 0.35);
+  const morph = K.t0 <= t;
+  ctx.save(); ctx.globalAlpha = out;
+  // month labels + empty tiles
+  const shell = clamp((local - 0.15) / 0.4) * (1 - clamp((t - K.t0) / 0.4));
+  if (shell > 0) {
+    ctx.save(); ctx.globalAlpha = out * shell;
+    ctx.font = '800 24px Montserrat'; ctx.letterSpacing = '5px'; ctx.textAlign = 'left'; ctx.fillStyle = '#AEB8CC';
+    ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'].forEach((m, i) => ctx.fillText(m, CAL_POS.months[i].x, CAL_POS.months[i].y));
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    ctx.beginPath();
+    for (const p of CAL_POS.days) ctx.roundRect(p.x - CAL.tile / 2, p.y - CAL.tile / 2, CAL.tile, CAL.tile, 5);
+    ctx.fill();
+    ctx.restore();
+  }
+  // lit tiles
+  let lit = 0;
+  for (let d = 0; d < 365; d++) {
+    const p = CAL_POS.days[d], ft = calFill(T, d);
+    let x = p.x, y = p.y, size = CAL.tile, glow = 0;
+    if (d < 7) {  // the week strip flies into the first week of January
+      const q = easeInOut(clamp(local / 0.55));
+      const [wx, wy] = weekTileCenter(d, T.week.y);
+      x = lerp(wx, p.x, q); y = lerp(wy, p.y, q); size = lerp(WEEK.tile, CAL.tile, q);
+    } else {
+      if (t < ft) continue;
+      const q = clamp((t - ft) / 0.25);
+      size = CAL.tile * (1.5 - 0.5 * outCubic(q)); glow = 1 - q;
+    }
+    lit++;
+    if (morph) {
+      const q = easeInOut(clamp((t - K.t0 - d / 364 * 0.35) / K.dur));
+      const [cx, cy] = curvePoint(d, 1.01);
+      x = lerp(x, cx, q); y = lerp(y, cy, q); size = lerp(size, 9, q);
+    }
+    goldTile(x, y, size, glow);
+  }
+  // counter: day number and the compounded total
+  const cnt = clamp((local - 0.2) / 0.3) * (1 - clamp((t - K.t0) / 0.3));
+  if (cnt > 0) {
+    ctx.save(); ctx.globalAlpha = out * cnt; ctx.textAlign = 'center';
+    ctx.font = '800 38px Montserrat'; ctx.letterSpacing = '10px'; ctx.fillStyle = '#C9D3E6';
+    ctx.fillText(`DAY ${lit}  ·  1% BETTER`, W / 2 + 5, Y.counterY - 175);
+    ctx.font = '190px Anton'; ctx.letterSpacing = '2px';
+    ctx.shadowColor = 'rgba(247,160,40,0.6)'; ctx.shadowBlur = 40;
+    ctx.fillStyle = goldFill(W / 2 - 220, W / 2 + 220, Y.counterY - 150, Y.counterY);
+    ctx.fillText(`${Math.pow(1.01, lit).toFixed(1)}x`, W / 2, Y.counterY);
+    ctx.restore();
+  }
+  // the chart: axis, compounding line, and the 1%-worse line for contrast
+  if (morph) {
+    const lq = clamp((t - K.t0 - K.dur - 0.2) / 0.6), ax = clamp((t - K.t0) / 0.4);
+    ctx.save();
+    ctx.globalAlpha = out * ax; ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(CHART.x0 - 20, CHART.base); ctx.lineTo(CHART.x1 + 40, CHART.base); ctx.stroke();
+    ctx.font = '700 30px Montserrat'; ctx.letterSpacing = '2px'; ctx.fillStyle = '#AEB8CC'; ctx.textAlign = 'left';
+    ctx.fillText('DAY 1', CHART.x0 - 20, CHART.base + 50);
+    ctx.textAlign = 'right'; ctx.fillText('DAY 365', CHART.x1 + 40, CHART.base + 50);
+    if (lq > 0) {
+      const n = Math.floor(364 * lq);
+      ctx.lineWidth = 6; ctx.lineJoin = 'round';
+      ctx.strokeStyle = C.gold2; ctx.shadowColor = 'rgba(247,160,40,0.9)'; ctx.shadowBlur = 24;
+      ctx.beginPath(); for (let d = 0; d <= n; d++) { const [x, y] = curvePoint(d, 1.01); d ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+      ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(160,170,190,0.85)'; ctx.lineWidth = 5;
+      ctx.beginPath(); for (let d = 0; d <= n; d++) { const [x, y] = curvePoint(d, 0.99); d ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+      const e = clamp((lq - 0.85) / 0.15);
+      if (e > 0) {
+        const [gx, gy] = curvePoint(364, 1.01);
+        ctx.globalAlpha = out * e; ctx.textAlign = 'right';
+        ctx.font = '120px Anton'; ctx.letterSpacing = '0px'; ctx.shadowColor = 'rgba(247,160,40,0.7)'; ctx.shadowBlur = 30;
+        ctx.fillStyle = goldFill(gx - 330, gx - 70, gy - 40, gy + 80); ctx.fillText('37.8x', gx - 70, gy + 90);
+        ctx.shadowBlur = 0; ctx.font = '800 30px Montserrat'; ctx.letterSpacing = '4px'; ctx.fillStyle = C.gold1;
+        ctx.fillText('1% BETTER', gx - 74, gy + 140);
+        ctx.fillStyle = '#AEB8CC'; ctx.fillText('1% WORSE: 0.03x', CHART.x1 + 40, CHART.base + 100);
+      }
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function tracker(t) {
+  const T = CFG.tracker; if (!T || !CAL_POS) return;
+  for (const [a, b] of T.week.show) {
+    if (t < a || t >= b) continue;
+    const fin = clamp((t - a) / 0.25), fout = b === T.year.t0 ? 1 : 1 - clamp((t - (b - 0.25)) / 0.25);
+    weekStrip(T, t, fin * fout);
+  }
+  dayRing(T, t);
+  yearAndCurve(T, t);
+}
+
 // ---------- vault: a combination dial that unlocks one habit per number ----------
 
 const VAULT = { cx: 540, cy: 880, R: 300 };
@@ -1957,6 +2185,7 @@ function drawScene(sc, t) {
   if (sc.style === 'loop') return loopScene(sc, t);
   if (sc.style === 'path') return pathScene(sc, t);
   if (sc.style === 'vault') return vault(sc, t);
+  if (!sc.lay) return;  // a scene with no text, e.g. while a background layer tells the story
   if (sc.style === 'complete') drawComplete(sc, local, exitQ);
 
   if (sc.style === 'clock') {
@@ -2006,9 +2235,10 @@ function drawScene(sc, t) {
         break;
       }
       case 'impact': {
-        const q = clamp(lt / 0.38);
+        const s0 = sc.hits ? start : 0;  // "hits": each line lands on its own beat instead of all at once
+        const q = clamp((lt - s0) / 0.38);
         o.scale = (1.45 - 0.45 * outBack(q)) * zoom;
-        o.clipReveal = 1; o.alpha = (lt >= 0 ? 1 : 0) * (1 - exitQ);
+        o.clipReveal = 1; o.alpha = (lt >= s0 ? 1 : 0) * (1 - exitQ);
         break;
       }
       case 'strike': {
@@ -2208,6 +2438,7 @@ function frame(t, frameIdx, mime = 'image/jpeg', q = 0.95) {
   const [dx, dy] = shakeOffset(t);
   ctx.save(); ctx.translate(dx, dy);
   swarm(t);
+  tracker(t);
   ringLayer(t);
   drawScene(sc, t);
   ctx.restore();

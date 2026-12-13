@@ -61,6 +61,15 @@ Dot swarm (see `videos/010-every-dot-a-career/reel.json`):
 - `you`: `{from, t, x, y}` shows a blinking empty slot from `from`, then a white dot pops in at `t`.
 - Text scenes can take `"maxSize"` to keep their lines smaller.
 - Sound: `shimmers` (`[[from, to]]`) adds glittering bell grains for flying dots.
+Habit tracker (see `videos/011-sunday-one-percent/reel.json`):
+- `"tracker"` is a layer behind the text scenes with four parts:
+  - `week`: a Monday-to-Sunday strip at height `y`, shown during the `show` windows. Monday to Saturday are ticked. Sunday blinks "TODAY" until `sundayTick`, then it gets a tick and a 🔥 7/7 badge.
+  - `ring`: `{t0, t1, cx, cy, r}` draws a 24-hour ring with a glowing 1% slice ("1% OF YOUR DAY", "14 MIN").
+  - `year`: `{t0, fill: [from, to], cy, counterY}`. The week flies into the first week of January and the year's 365 tiles light up, speeding up, with a "DAY n" and 1.01^n counter.
+  - `curve`: `{t0, dur, t1}`. The tiles fly into a compounding curve (1% better versus 1% worse).
+- A scene with no `lines` shows only the layers behind it.
+- `"hits": true` on an `impact` scene makes each line land on its own `stagger` beat.
+- Sound: `birds` (`[[from, to]]`) adds Sunday-morning birdsong.
 Optional extras: `"day": [from, to]` counter, `"progress"` journey bar, `"grid": true` dot background, `"dropAt"` (seconds) for when the music drops.
 Use `"gold": [i]` to make line `i` gold.
 
