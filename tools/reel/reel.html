@@ -64,6 +64,7 @@ async function setup(cfg) {
   if (cfg.scenery) setupScenery();
   if (cfg.swarm) setupSwarm();
   if (cfg.tracker) setupTracker();
+  if (cfg.roads) setupRoads();
   for (const sc of cfg.scenes) layoutScene(sc);
   return { cap: CAP, scenes: cfg.scenes.length };
 }
@@ -2003,6 +2004,179 @@ function tracker(t) {
   yearAndCurve(T, t);
 }
 
+// ---------- roads: grey dots march down identical lanes; one steps off and builds its own gold road ----------
+
+let ROAD = null;
+
+function setupRoads() {
+  const R = CFG.roads.road, [x0, y0] = R.start;
+  // sample the winding centre line finely, then index it by arc length
+  const pts = [[x0, y0]], cum = [0];
+  for (let y = y0 - 4; y > y0 - 6000; y -= 4) {
+    const x = x0 + R.amp * Math.sin((y0 - y) / R.wave * Math.PI * 2) * Math.min(1, (y0 - y) / 400);
+    const [px, py] = pts[pts.length - 1];
+    pts.push([x, y]); cum.push(cum[cum.length - 1] + Math.hypot(x - px, y - py));
+    if (cum[cum.length - 1] > R.pitch * (R.tiles + 1) + 200) break;
+  }
+  ROAD = { pts, cum };
+  ROAD.end = roadAt(R.pitch * R.tiles + 40);
+}
+
+function roadAt(sArc) {
+  const { pts, cum } = ROAD;
+  let lo = 0, hi = cum.length - 1;
+  sArc = clamp(sArc, 0, cum[hi]);
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] < sArc) lo = m; else hi = m; }
+  const f = (sArc - cum[lo]) / Math.max(1e-6, cum[hi] - cum[lo]);
+  const x = lerp(pts[lo][0], pts[hi][0], f), y = lerp(pts[lo][1], pts[hi][1], f);
+  return { x, y, a: Math.atan2(pts[hi][1] - pts[lo][1], pts[hi][0] - pts[lo][0]) };
+}
+
+const marchAt = (t, L) => { const b = t / L.step; return L.spacing * (Math.floor(b) + easeInOut(b - Math.floor(b))); };
+const tileTime = (R, k) => k === 0 ? R.first : R.t0 + R.every * (k - 1);
+
+function builderPos(t) {
+  const G = CFG.roads, L = G.lanes, B = G.builder, R = G.road;
+  const lx = L.x0 + B.lane * L.dx, stopY = B.y0 + marchAt(B.at, L);
+  if (t < B.at) return [lx, B.y0 + marchAt(t, L)];
+  if (t < B.walk[0]) return [lx + B.side * easeInOut(clamp((t - B.at) / 0.4)), stopY];
+  if (t < B.walk[1]) {  // walks up against the flow, one step per beat
+    const n = Math.round((B.walk[1] - B.walk[0]) / L.step), b = (t - B.walk[0]) / L.step;
+    const q = (Math.floor(b) + easeInOut(b - Math.floor(b))) / n;
+    return [lx + B.side, lerp(stopY, R.start[1], clamp(q))];
+  }
+  let sArc;
+  if (t < R.first + 0.2) sArc = 0;
+  else if (t < R.t0) sArc = R.pitch * 0.5 * easeInOut(clamp((t - R.first - 0.2) / (R.t0 - R.first - 0.2)));
+  else sArc = R.pitch * (0.5 + (t - R.t0) / R.every);  // always one tile behind the newest one
+  const last = R.t0 + R.every * (R.tiles - 1), sLast = R.pitch * (0.5 + (last - R.t0) / R.every);
+  if (t > last) sArc = lerp(sLast, R.pitch * R.tiles + 40, easeInOut(clamp((t - last) / (G.summit - last))));
+  const p = roadAt(sArc);
+  const bob = t >= R.t0 && t < G.summit ? -4 * Math.abs(Math.sin((t - R.t0) / R.every * Math.PI)) : 0;
+  return [p.x, p.y + bob];
+}
+
+function roadCamera(t) {
+  const G = CFG.roads, C = G.cam;
+  let s = 1, oy = 0;
+  const [, by] = builderPos(t);
+  if (t >= C.follow) oy = lerp(0, C.hold - by, easeInOut(clamp((t - C.follow) / 0.8)));
+  if (t >= G.summit - 0.3) oy = lerp(oy, C.summitY - ROAD.end.y, easeInOut(clamp((t - G.summit + 0.3) / 0.9)));
+  if (t >= C.zoom[0]) {
+    const q = easeInOut(clamp((t - C.zoom[0]) / (C.zoom[1] - C.zoom[0])));
+    s = lerp(1, C.zoom[2], q); oy = lerp(oy, C.zoom[3] - C.zoom[2] * ROAD.end.y, q);  // zoom[3]: where the road's top lands on screen
+  }
+  return { s, oy };
+}
+
+function drawTile(x, y, a, size, glow, alpha) {
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.translate(x, y); ctx.rotate(a + Math.PI / 2);
+  const w = 124 * size, h = 98 * size;
+  if (glow > 0) { ctx.shadowColor = `rgba(255,170,60,${0.9 * glow})`; ctx.shadowBlur = 40 * glow; }
+  ctx.fillStyle = goldFill(-w / 2, w / 2, -h / 2, h / 2);
+  ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 14 * size); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(-w / 2 + 10, -h / 2 + 8, w - 20, 6 * size);
+  ctx.restore();
+}
+
+function roads(t) {
+  const G = CFG.roads; if (!G || !ROAD || t >= G.until) return;
+  const L = G.lanes, B = G.builder, R = G.road, cam = roadCamera(t);
+  ctx.save();
+  ctx.translate(W / 2 * (1 - cam.s), cam.oy); ctx.scale(cam.s, cam.s);
+
+  // the light at the top of the road, faint until someone gets there
+  const top = ROAD.end, arrived = clamp((t - G.summit) / 0.6);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const rg = ctx.createRadialGradient(top.x, top.y - 60, 0, top.x, top.y - 60, 1300);
+  rg.addColorStop(0, `rgba(255,190,100,${0.22 + 0.4 * arrived})`); rg.addColorStop(1, 'rgba(255,190,100,0)');
+  ctx.fillStyle = rg; ctx.fillRect(top.x - 1300, top.y - 1360, 2600, 2600);
+  ctx.restore();
+
+  // the grid: identical lanes, grey dots marching down in lockstep
+  const gridA = 1 - 0.45 * clamp((t - G.cam.zoom[0]) / 0.8);
+  ctx.save(); ctx.globalAlpha = gridA;
+  ctx.strokeStyle = 'rgba(170,185,210,0.16)'; ctx.lineWidth = 3; ctx.setLineDash([22, 18]);
+  for (let k = 0; k < L.n; k++) { const x = L.x0 + k * L.dx; ctx.beginPath(); ctx.moveTo(x, L.top); ctx.lineTo(x, L.bottom); ctx.stroke(); }
+  ctx.setLineDash([]); ctx.strokeStyle = 'rgba(170,185,210,0.07)'; ctx.lineWidth = 2;
+  for (let y = L.top + 160; y < L.bottom; y += 220) { ctx.beginPath(); ctx.moveTo(L.x0 - 40, y); ctx.lineTo(L.x0 + (L.n - 1) * L.dx + 40, y); ctx.stroke(); }
+  ctx.strokeStyle = 'rgba(170,185,210,0.35)'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(L.x0 - 40, L.top); ctx.lineTo(L.x0 + (L.n - 1) * L.dx + 40, L.top); ctx.stroke();
+  const m = marchAt(t, L);
+  ctx.fillStyle = '#7C8799';
+  ctx.beginPath();
+  for (let k = 0; k < L.n; k++) {
+    const x = L.x0 + k * L.dx, base = B.y0 + (Math.abs(k - B.lane) % 2) * L.spacing * 0.5;  // neighbouring lanes half a step apart
+    const j0 = Math.ceil((L.top - base - m) / L.spacing), j1 = Math.floor((L.bottom - base - m) / L.spacing);
+    for (let j = j0; j <= j1; j++) {
+      if (k === B.lane && j === 0 && t >= B.at) continue;  // the builder's old place stays empty
+      const y = base + j * L.spacing + m, r = 13 * clamp((y - L.top) / 50);
+      if (r <= 0.5) continue;
+      ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, Math.PI * 2);
+    }
+  }
+  ctx.fill();
+  ctx.restore();
+
+  // the gold road, one tile per beat
+  for (let k = 0; k < R.tiles; k++) {
+    const tt = tileTime(R, k); if (t < tt) break;
+    const q = clamp((t - tt) / 0.18), p = roadAt(R.pitch * (k + 0.5));
+    const glow = Math.max(0, 1 - (t - tt) / 0.5) + 0.25 * arrived;
+    drawTile(p.x, p.y - 50 * (1 - outCubic(q)), p.a, 1.5 - 0.5 * outCubic(q), glow, clamp(q * 3));
+    const d = t - tt;
+    if (d > 0.15 && d < 0.55) {  // dust ring as it lands
+      const e = (d - 0.15) / 0.4;
+      ctx.strokeStyle = `rgba(255,220,160,${0.5 * (1 - e)})`; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, 70 + 60 * e, 50 + 40 * e, p.a, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+
+  // summit flag
+  if (t >= G.summit) {
+    const q = outBack(clamp((t - G.summit) / 0.45)), fx = top.x + 34, fy = top.y - 10;
+    ctx.save(); ctx.translate(fx, fy); ctx.scale(1, q);
+    ctx.strokeStyle = '#E9EDF5'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -190); ctx.stroke();
+    ctx.fillStyle = goldFill(0, 130, -190, -110); ctx.shadowColor = 'rgba(247,160,40,0.8)'; ctx.shadowBlur = 30;
+    ctx.beginPath(); ctx.moveTo(4, -188);
+    for (let i = 0; i <= 12; i++) { const u = i / 12; ctx.lineTo(4 + 130 * u, -188 + 10 * Math.sin(u * 5 - t * 7) * u + 38 * u); }
+    for (let i = 12; i >= 0; i--) { const u = i / 12; ctx.lineTo(4 + 130 * u, -110 + 10 * Math.sin(u * 5 - t * 7) * u - 38 * u); }
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  // the builder
+  {
+    const [x, y] = builderPos(t);
+    if (t >= B.at) {
+      const lit = clamp((t - B.at) / 0.3), pulse = t >= B.look[0] && t < B.look[1] ? 0.5 + 0.5 * Math.sin((t - B.look[0]) * 9) : 0;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createRadialGradient(x, y, 0, x, y, 140 + 60 * pulse);
+      g.addColorStop(0, `rgba(255,190,90,${0.5 * lit})`); g.addColorStop(1, 'rgba(255,190,90,0)');
+      ctx.fillStyle = g; ctx.fillRect(x - 220, y - 220, 440, 440);
+      ctx.restore();
+      ctx.save(); ctx.shadowColor = 'rgba(255,170,60,0.95)'; ctx.shadowBlur = 30;
+      ctx.fillStyle = lit < 1 ? mixHex('#7C8799', '#FFD27A', lit) : '#FFE3A1';
+      ctx.beginPath(); ctx.arc(x, y, 13 + 5 * lit, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+
+  // darken the bottom for the closing text once the camera has pulled back
+  const sc = clamp((t - G.cam.zoom[0] - 0.4) / 0.6);
+  if (sc > 0) {
+    const g = ctx.createLinearGradient(0, 1250, 0, 1920);
+    g.addColorStop(0, 'rgba(5,9,20,0)'); g.addColorStop(0.35, `rgba(5,9,20,${0.7 * sc})`); g.addColorStop(1, `rgba(5,9,20,${0.85 * sc})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 1250, W, 670);
+  }
+}
+
 // ---------- vault: a combination dial that unlocks one habit per number ----------
 
 const VAULT = { cx: 540, cy: 880, R: 300 };
@@ -2439,6 +2613,7 @@ function frame(t, frameIdx, mime = 'image/jpeg', q = 0.95) {
   ctx.save(); ctx.translate(dx, dy);
   swarm(t);
   tracker(t);
+  roads(t);
   ringLayer(t);
   drawScene(sc, t);
   ctx.restore();

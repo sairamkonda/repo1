@@ -70,6 +70,14 @@ Habit tracker (see `videos/011-sunday-one-percent/reel.json`):
 - A scene with no `lines` shows only the layers behind it.
 - `"hits": true` on an `impact` scene makes each line land on its own `stagger` beat.
 - Sound: `birds` (`[[from, to]]`) adds Sunday-morning birdsong.
+Road builder (see `videos/012-build-the-road/reel.json`):
+- `"roads"` is a layer with its own camera, behind the text scenes, until `until`.
+- `lanes`: `{x0, dx, n, top, bottom, spacing, step}`. Identical lanes with grey dots marching down one `spacing` per `step` seconds.
+- `builder`: `{lane, y0, at, side, look, walk}`. One dot in `lane` turns gold at `at`, steps `side` px out of line, pulses during `look`, then walks up to the grid's top edge during `walk`. Pick `y0` so the dot is where you want it at `at`.
+- `road`: `{start, tiles, pitch, first, t0, every, amp, wave}`. The first tile lands at `first`. The rest land every `every` seconds from `t0`, along a winding line (`amp`, `wave`) from `start`, and the builder walks one tile behind the newest.
+- `summit` (seconds): the builder steps onto the top and a flag pops up.
+- `cam`: `{follow, hold, summitY, zoom: [from, to, scale, topY]}`. From `follow`, the camera keeps the builder at screen height `hold`, then frames the summit at `summitY`, then zooms out so the road's top sits at `topY`.
+- Sounds: `steps` (`[[from, to]]`, a crowd marching on the beat) and `stones` (`[[t, midi]]`, a pitched stone knock for each tile).
 Optional extras: `"day": [from, to]` counter, `"progress"` journey bar, `"grid": true` dot background, `"dropAt"` (seconds) for when the music drops.
 Use `"gold": [i]` to make line `i` gold.
 

@@ -54,6 +54,8 @@ class Mix:
         i = int(start * SR)
         if i >= self.n:
             return
+        if i < 0:  # starts a little before 0 (e.g. jittered footsteps): drop the part before the video
+            sig, i = sig[-i:], 0
         sig = sig[: self.n - i] * gain
         l, r = np.cos((pan + 1) * np.pi / 4), np.sin((pan + 1) * np.pi / 4)
         tgt = self.music if bus == "music" else self.dry
@@ -411,6 +413,24 @@ def shatter():
     return (out * 0.4 + crack * 0.6) * 0.8
 
 
+def footstep():
+    """One muffled footfall: a soft low thud and a scuff of filtered noise."""
+    t = tvec(0.14)
+    scuff = bp(RNG.standard_normal(len(t)), 180, 1600) * np.exp(-t / 0.025)
+    thud = np.sin(2 * np.pi * (60 + 40 * np.exp(-t / 0.02)) * t) * np.exp(-t / 0.045)
+    return scuff * 0.7 + thud * 0.8
+
+
+def stone(m):
+    """A stone tile set down: a pitched knock with a short wooden tone and a low bump."""
+    t = tvec(0.4)
+    f = hz(m)
+    tone = (np.sin(2 * np.pi * f * t) + 0.35 * np.sin(2 * np.pi * f * 3.98 * t) * np.exp(-t / 0.03)) * np.exp(-t / 0.16)
+    knock = lp(RNG.standard_normal(len(t)), 3500) * np.exp(-t / 0.006) * 0.5
+    bump = np.sin(2 * np.pi * 85 * t) * np.exp(-t / 0.05) * 0.6
+    return (tone * 0.6 + knock + bump) * 0.8
+
+
 def birds(dur, seed=21):
     """Sunday-morning birdsong: short phrases of 2-5 rising or falling chirps."""
     r = np.random.default_rng(seed)
@@ -493,6 +513,15 @@ def render(cfg):
     for s in mc.get("crickets", []):
         for seed, f, pan in ((11, 4400.0, -0.5), (12, 4750.0, 0.5), (13, 4100.0, 0.1)):
             mix.add(s[0], crickets(s[1] - s[0], seed, f) * adsr(int((s[1] - s[0]) * SR), 0.5, 0.6), gain=0.22, pan=pan, send=0.3)
+    for s in mc.get("steps", []):
+        # a crowd marching in lockstep: several walkers per beat, a little loose
+        t = s[0]
+        while t < s[1] - 1e-6:
+            for w in range(5):
+                mix.add(t + RNG.uniform(-0.018, 0.018), footstep(), gain=0.22, pan=RNG.uniform(-0.7, 0.7), send=0.25)
+            t += beat
+    for s in mc.get("stones", []):
+        mix.add(s[0], stone(s[1]), gain=0.55, pan=RNG.uniform(-0.25, 0.25), send=0.35)
     for s in mc.get("birds", []):
         for seed, pan in ((21, -0.55), (22, 0.5)):
             mix.add(s[0], birds(s[1] - s[0], seed) * adsr(int((s[1] - s[0]) * SR), 0.4, 0.6), gain=0.35, pan=pan, send=0.45)
