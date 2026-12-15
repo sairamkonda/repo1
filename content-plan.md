@@ -20,6 +20,8 @@
 | 011 | Sunday 1% (plan idea #011, discipline, habit tracker, made for Sunday) | Motivation | `videos/011-sunday-one-percent` |
 | 012 | Build the Road (plan idea #010, Monday hook, road builder) | Growth path | `videos/012-build-the-road` |
 | 013 | Congratulations Pallavi, Assistant Manager (Landmark Global; owner's own footage) | Wins & culture | `videos/013-pallavi-promotion` |
+| 014 | Congratulations Madhu, Crew Leader (Fortune Global; owner's own footage, group shots) | Wins & culture | `videos/014-madhu-crew-leader` |
+| 015 | Congratulations Kumar & Arun, Crew Leaders (Experts Group; owner's own footage, group shots) | Wins & culture | `videos/015-kumar-arun-crew-leader` |
 
 Videos from 002 on are made for free with `tools/reel`. From 013, promotion reels cut the owner's own photos and clips under the graphics.
 

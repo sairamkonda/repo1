@@ -1,0 +1,72 @@
+{
+ "title": "Congratulations Kumar and Arun",
+ "duration": 21.5,
+ "fps": 30,
+ "width": 1080,
+ "height": 1920,
+ "dropAt": 4.0,
+ "watermark": { "text": "FGO", "alpha": 0.22, "size": 64, "vx": 70, "vy": 55, "startX": 0.7, "startY": 0.3 },
+ "footage": {
+  "cuts": [
+   { "t0": 0.0, "t1": 2.0, "src": "cake-sparklers.mp4", "in": 18.6, "fit": "contain", "y": 820, "zoom": [1.5, 1.6], "pan": [[0.42, 0.5], [0.42, 0.5]] },
+   { "t0": 2.0, "t1": 4.0, "src": "cake-cutting-dance.mp4", "in": 4.2, "fit": "contain", "y": 820, "zoom": [1.35, 1.45], "pan": [[0.45, 0.5], [0.48, 0.5]] },
+   { "t0": 4.0, "t1": 8.0, "src": "cake-feeding.mp4", "in": 0.0, "fit": "contain", "y": 820, "zoom": [1.3, 1.4] },
+   { "t0": 8.0, "t1": 11.0, "src": "group-posed.jpg", "fit": "contain", "y": 820, "zoom": [1.3, 1.15], "ease": "out" },
+   { "t0": 11.0, "t1": 14.0, "src": "cake-feeding.jpg", "fit": "contain", "y": 820, "zoom": [1.2, 1.32] },
+   { "t0": 14.0, "t1": 17.0, "src": "group-laughing.jpg", "fit": "contain", "y": 820, "zoom": [1.15, 1.25], "fadeOut": 0.4 }
+  ]
+ },
+ "scenes": [
+  { "t0": 0.0, "t1": 2.0, "style": "impact", "hits": true, "delay": 0.1, "stagger": 0.5, "centerY": 1590,
+    "lines": ["DOUBLE", "PROMOTION!"], "gold": [1] },
+  { "t0": 2.0, "t1": 4.0, "style": "reveal", "centerY": 1600, "lines": ["CONGRATULATIONS"], "gold": [0] },
+  { "t0": 4.0, "t1": 8.0, "style": "slam", "centerY": 1600, "lines": ["KUMAR & ARUN"], "gold": [0] },
+  { "t0": 8.0, "t1": 11.0, "style": "reveal", "stagger": 0.3, "centerY": 1600,
+    "lines": ["PROMOTED TO", "CREW LEADERS"], "gold": [1] },
+  { "t0": 11.0, "t1": 14.0, "style": "rise", "stagger": 0.2, "centerY": 1600,
+    "lines": ["PROUD MOMENT FOR", "EXPERTS GROUP"], "gold": [1] },
+  { "t0": 14.0, "t1": 17.0, "style": "impact", "hits": true, "stagger": 0.4, "centerY": 1600,
+    "lines": ["TWO LEADERS.", "ONE MISSION."], "gold": [1] },
+  { "t0": 17.0, "t1": 21.5, "style": "endcard", "url": "fortuneglobalorg.com" }
+ ],
+ "flashes": [4.0, 17.0],
+ "washes": [4.0],
+ "confetti": [4.0, 11.0],
+ "confettiY": 1550,
+ "shockwaves": [4.0],
+ "shakes": [[0.1, 0.3], [0.7, 0.5], [4.0, 0.8], [14.0, 0.3], [14.5, 0.4]],
+ "music": {
+  "bpm": 120,
+  "chords": {
+   "Dm": [38, [57, 62, 65, 69]],
+   "Bb": [34, [58, 62, 65, 70]],
+   "Fadd9": [29, [53, 55, 57, 60, 65, 69]]
+  },
+  "thumps": [0.1, 0.7],
+  "applause": [[1.9, 4.0, 1.0], [4.0, 7.0, 0.55]],
+  "pads": [
+   [0.0, 2.0, "F", 3.0], [2.0, 3.0, "Bb", 3.5], [3.0, 3.9, "C", 4.5],
+   [4.0, 6.0, "F"], [6.0, 8.0, "C"], [8.0, 10.0, "Dm"], [10.0, 11.0, "Bb"],
+   [11.0, 13.0, "F"], [13.0, 15.0, "C"], [15.0, 16.0, "Bb"], [16.0, 17.0, "C"],
+   [17.0, 21.5, "Fadd9", 6.0]
+  ],
+  "plucks": [
+   [0.0, 2.0, "F", 0.5], [2.0, 3.0, "Bb", 0.5], [3.0, 3.9, "C", 0.5],
+   [4.0, 6.0, "F"], [6.0, 8.0, "C"], [8.0, 10.0, "Dm"], [10.0, 11.0, "Bb"],
+   [11.0, 13.0, "F"], [13.0, 15.0, "C"], [15.0, 16.0, "Bb"], [16.0, 17.0, "C"],
+   [17.0, 20.0, "Fadd9", 1.0]
+  ],
+  "bass": [
+   [4.0, 6.0, "F"], [6.0, 8.0, "C"], [8.0, 10.0, "Dm"], [10.0, 11.0, "Bb"],
+   [11.0, 13.0, "F"], [13.0, 15.0, "C"], [15.0, 16.0, "Bb"], [16.0, 17.0, "C"]
+  ],
+  "drums": [[4.0, 17.0]],
+  "risers": [[2.2, 3.9]],
+  "mutes": [[3.9, 4.0]],
+  "impacts": [4.0, [11.0, 0.7], [17.0, 1.2]],
+  "stabs": [[4.0, "F"]],
+  "shimmers": [[4.0, 5.5], [11.0, 12.0], [17.0, 19.0]],
+  "whooshes": [8.0, 14.0],
+  "fade_out": 2.0
+ }
+}

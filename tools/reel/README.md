@@ -89,6 +89,7 @@ Footage: your own photos and clips (see `videos/013-pallavi-promotion/reel.json`
   - Where no cut covers a moment, such as the end card, the brand background shows.
 - render.js decodes the cuts to frames first, with a light denoise and sharpening for phone clips. Text scenes over footage get a soft dark band behind them; turn it off with `"noBand": true`, or set its strength with `"band"`.
 - `"confettiY"` sets where `confetti` bursts from (default 860).
+- Sound: `applause` (`[[from, to, gain]]`) adds a room of clapping hands.
 Optional extras: `"day": [from, to]` counter, `"progress"` journey bar, `"grid": true` dot background, `"dropAt"` (seconds) for when the music drops.
 Use `"gold": [i]` to make line `i` gold.
 

@@ -464,6 +464,24 @@ def shimmer_grains(dur, seed=5, root=81):
     return grains
 
 
+def applause(dur, seed=31, rate=28.0):
+    """A room clapping: many hands at random times, each a short band-passed noise burst, over a soft wash. Stereo (L, R)."""
+    r = np.random.default_rng(seed)
+    n = int(dur * SR)
+    out = np.zeros((2, n))
+    t = tvec(0.09)
+    for _ in range(int(dur * rate)):
+        lo = r.uniform(700, 1400)
+        c = bp(r.standard_normal(len(t)), lo, lo * r.uniform(3.0, 5.0)) * np.exp(-t / r.uniform(0.008, 0.02)) * r.uniform(0.3, 1.0)
+        i = int(r.uniform(0, dur - 0.1) * SR)
+        p = r.uniform(-0.9, 0.9)
+        out[0, i : i + len(c)] += c * np.cos((p + 1) * np.pi / 4)
+        out[1, i : i + len(c)] += c * np.sin((p + 1) * np.pi / 4)
+    wash = np.stack([bp(r.standard_normal(n), 900, 6000) for _ in range(2)]) * 0.06
+    env = adsr(n, min(0.25, dur / 4), min(0.6, dur / 3))
+    return (out + wash) * env * 0.9
+
+
 def drone(dur, root=55.0):
     t = tvec(dur)
     a1 = np.sin(2 * np.pi * root * t) * 0.5
@@ -525,6 +543,11 @@ def render(cfg):
     for s in mc.get("birds", []):
         for seed, pan in ((21, -0.55), (22, 0.5)):
             mix.add(s[0], birds(s[1] - s[0], seed) * adsr(int((s[1] - s[0]) * SR), 0.4, 0.6), gain=0.35, pan=pan, send=0.45)
+    for s in mc.get("applause", []):
+        a = applause(s[1] - s[0], seed=int(s[0] * 10) + 31)
+        g = s[2] if len(s) > 2 else 1.0
+        mix.add(s[0], a[0], gain=0.5 * g, pan=-0.9, send=0.3)
+        mix.add(s[0], a[1], gain=0.5 * g, pan=0.9, send=0.3)
     for s in mc.get("murmurs", []):
         mix.add(s[0], murmur(s[1] - s[0]), gain=0.8, send=0.4)
     for t in mc.get("shatters", []):

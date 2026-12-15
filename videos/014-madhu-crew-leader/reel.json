@@ -1,0 +1,73 @@
+{
+ "title": "Congratulations Madhu",
+ "duration": 21.5,
+ "fps": 30,
+ "width": 1080,
+ "height": 1920,
+ "dropAt": 4.0,
+ "watermark": { "text": "FGO", "alpha": 0.22, "size": 64, "vx": 70, "vy": 55 },
+ "footage": {
+  "cuts": [
+   { "t0": 0.0, "t1": 2.0, "src": "cake-sparklers.mp4", "in": 15.6, "fit": "contain", "y": 820, "zoom": [1.7, 1.8], "pan": [[0.4, 0.5], [0.42, 0.5]] },
+   { "t0": 2.0, "t1": 4.0, "src": "crowd-clapping.mp4", "in": 1.55, "zoom": [1.0, 1.08], "pan": [[0.5, 0.45], [0.5, 0.45]] },
+   { "t0": 4.0, "t1": 8.0, "src": "group-laughing.jpg", "fit": "contain", "y": 820, "zoom": [1.15, 1.28] },
+   { "t0": 8.0, "t1": 11.0, "src": "group-posed.jpg", "fit": "contain", "y": 820, "zoom": [1.3, 1.15], "ease": "out" },
+   { "t0": 11.0, "t1": 14.0, "src": "cake-feeding.mp4", "in": 5.0, "fit": "contain", "y": 820, "zoom": [1.35, 1.42] },
+   { "t0": 14.0, "t1": 17.0, "src": "cake-cutting.mp4", "in": 0.0, "fit": "contain", "y": 820, "zoom": [1.45, 1.55], "pan": [[0.5, 0.5], [0.52, 0.5]], "fadeOut": 0.4 }
+  ]
+ },
+ "scenes": [
+  { "t0": 0.0, "t1": 2.0, "style": "impact", "hits": true, "delay": 0.1, "stagger": 0.5, "centerY": 1590,
+    "lines": ["LEVEL", "UNLOCKED!"], "gold": [1] },
+  { "t0": 2.0, "t1": 4.0, "style": "reveal", "stagger": 0.45, "centerY": 1480,
+    "lines": ["THE WHOLE TEAM", "IS CHEERING FOR"], "gold": [1], "maxSize": 170 },
+  { "t0": 4.0, "t1": 8.0, "style": "slam", "centerY": 1600, "lines": ["MADHU"], "gold": [0], "maxSize": 330 },
+  { "t0": 8.0, "t1": 11.0, "style": "reveal", "stagger": 0.3, "centerY": 1600,
+    "lines": ["PROMOTED TO", "CREW LEADER"], "gold": [1] },
+  { "t0": 11.0, "t1": 14.0, "style": "rise", "stagger": 0.2, "centerY": 1600,
+    "lines": ["FORTUNE GLOBAL", "ORGANISATION"], "gold": [1] },
+  { "t0": 14.0, "t1": 17.0, "style": "impact", "hits": true, "stagger": 0.4, "centerY": 1600,
+    "lines": ["NEW ROLE.", "BIGGER DREAMS."], "gold": [1] },
+  { "t0": 17.0, "t1": 21.5, "style": "endcard", "url": "fortuneglobalorg.com" }
+ ],
+ "flashes": [4.0, 17.0],
+ "washes": [4.0],
+ "confetti": [4.0, 11.0],
+ "confettiY": 1550,
+ "shockwaves": [4.0],
+ "shakes": [[0.1, 0.3], [0.7, 0.5], [4.0, 0.8], [14.0, 0.3], [14.5, 0.4]],
+ "music": {
+  "bpm": 120,
+  "chords": {
+   "D": [38, [57, 62, 66, 69]],
+   "Em": [40, [55, 59, 64, 67]],
+   "Gadd9": [31, [55, 57, 59, 62, 67, 71]]
+  },
+  "thumps": [0.1, 0.7],
+  "applause": [[1.9, 4.0, 1.0], [4.0, 7.0, 0.55]],
+  "pads": [
+   [0.0, 2.0, "G", 3.0], [2.0, 3.0, "C", 3.5], [3.0, 3.9, "D", 4.5],
+   [4.0, 6.0, "G"], [6.0, 8.0, "D"], [8.0, 10.0, "Em"], [10.0, 11.0, "C"],
+   [11.0, 13.0, "G"], [13.0, 15.0, "D"], [15.0, 16.0, "C"], [16.0, 17.0, "D"],
+   [17.0, 21.5, "Gadd9", 6.0]
+  ],
+  "plucks": [
+   [0.0, 2.0, "G", 0.5], [2.0, 3.0, "C", 0.5], [3.0, 3.9, "D", 0.5],
+   [4.0, 6.0, "G"], [6.0, 8.0, "D"], [8.0, 10.0, "Em"], [10.0, 11.0, "C"],
+   [11.0, 13.0, "G"], [13.0, 15.0, "D"], [15.0, 16.0, "C"], [16.0, 17.0, "D"],
+   [17.0, 20.0, "Gadd9", 1.0]
+  ],
+  "bass": [
+   [4.0, 6.0, "G"], [6.0, 8.0, "D"], [8.0, 10.0, "Em"], [10.0, 11.0, "C"],
+   [11.0, 13.0, "G"], [13.0, 15.0, "D"], [15.0, 16.0, "C"], [16.0, 17.0, "D"]
+  ],
+  "drums": [[4.0, 17.0]],
+  "risers": [[2.2, 3.9]],
+  "mutes": [[3.9, 4.0]],
+  "impacts": [4.0, [11.0, 0.7], [17.0, 1.2]],
+  "stabs": [[4.0, "G"]],
+  "shimmers": [[4.0, 5.5], [11.0, 12.0], [17.0, 19.0]],
+  "whooshes": [8.0, 14.0],
+  "fade_out": 2.0
+ }
+}

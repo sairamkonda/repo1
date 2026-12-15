@@ -37,7 +37,7 @@ It's a promotion! 🎉
 Congratulations, Pallavi, on your promotion to Assistant Manager at Landmark Global Organisation! 🏆
 Hard work, recognised. And this is just the beginning. 🚀
 
-Drop a 👏 in the comments to congratulate her!
+Drop a 👏 in the comments to congratulate Pallavi!
 
 #Congratulations #Promotion #AssistantManager #LandmarkGlobal #FortuneGlobal #InvokeTheEntrepreneurInYou #TeamCelebration #CareerGrowth #WomenInLeadership #Hyderabad
 ```
