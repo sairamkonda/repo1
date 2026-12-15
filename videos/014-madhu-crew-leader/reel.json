@@ -9,7 +9,7 @@
  "footage": {
   "cuts": [
    { "t0": 0.0, "t1": 2.0, "src": "cake-sparklers.mp4", "in": 15.6, "fit": "contain", "y": 820, "zoom": [1.7, 1.8], "pan": [[0.4, 0.5], [0.42, 0.5]] },
-   { "t0": 2.0, "t1": 4.0, "src": "crowd-clapping.mp4", "in": 1.55, "zoom": [1.0, 1.08], "pan": [[0.5, 0.45], [0.5, 0.45]] },
+   { "t0": 2.0, "t1": 4.0, "src": "crowd-clapping.mp4", "in": 1.9, "zoom": [1.25, 1.3], "pan": [[0.5, 0.25], [0.5, 0.38]] },
    { "t0": 4.0, "t1": 8.0, "src": "group-laughing.jpg", "fit": "contain", "y": 820, "zoom": [1.15, 1.28] },
    { "t0": 8.0, "t1": 11.0, "src": "group-posed.jpg", "fit": "contain", "y": 820, "zoom": [1.3, 1.15], "ease": "out" },
    { "t0": 11.0, "t1": 14.0, "src": "cake-feeding.mp4", "in": 5.0, "fit": "contain", "y": 820, "zoom": [1.35, 1.42] },
