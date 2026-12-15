@@ -799,7 +799,13 @@ function chatCaption(text, cy, lt, acc) {
 function tagChip(text, cy, color, local) {
   ctx.save();
   ctx.font = '800 38px Montserrat'; ctx.letterSpacing = '8px';
-  const cw = ctx.measureText(text).width + 104;
+  let tw = ctx.measureText(text).width;
+  if (tw > W - 220) {  // long names shrink to fit the frame
+    const fs = Math.floor(38 * (W - 220) / tw);
+    ctx.font = `800 ${fs}px Montserrat`; ctx.letterSpacing = `${Math.round(8 * fs / 38)}px`;
+    tw = ctx.measureText(text).width;
+  }
+  const cw = tw + 104;
   ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.beginPath(); ctx.roundRect(W / 2 - cw / 2, cy - 38, cw, 76, 38); ctx.fill();
   ctx.lineWidth = 3; ctx.strokeStyle = color; ctx.stroke();
   ctx.fillStyle = color; ctx.beginPath(); ctx.arc(W / 2 - cw / 2 + 40, cy, 10 + 2 * Math.sin(local * 6), 0, Math.PI * 2); ctx.fill();
@@ -2645,7 +2651,7 @@ function textBand(sc, t) {
   if (!CFG.footage || !sc.lay || sc.noBand || !footageCut(t)) return;
   const local = t - sc.t0, dur = sc.t1 - sc.t0;
   const a = clamp(local / 0.2) * clamp((dur - local) / 0.2) * (sc.band ?? 0.62);
-  const top = sc.lay[0].base - sc.lay[0].size * CAP - (sc.chip ? 170 : 110), bot = sc.lay[sc.lay.length - 1].base + 110;
+  const top = sc.day ? sc.labelBase - 110 : sc.lay[0].base - sc.lay[0].size * CAP - (sc.chip ? 170 : 110), bot = sc.lay[sc.lay.length - 1].base + 110;
   const g = ctx.createLinearGradient(0, top - 160, 0, bot + 160);
   g.addColorStop(0, 'rgba(5,9,20,0)'); g.addColorStop(0.3, `rgba(5,9,20,${a})`);
   g.addColorStop(0.7, `rgba(5,9,20,${a})`); g.addColorStop(1, 'rgba(5,9,20,0)');

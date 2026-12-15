@@ -90,6 +90,7 @@ Footage: your own photos and clips (see `videos/013-pallavi-promotion/reel.json`
 - render.js decodes the cuts to frames first, with a light denoise and sharpening for phone clips. Text scenes over footage get a soft dark band behind them; turn it off with `"noBand": true`, or set its strength with `"band"`.
 - `"confettiY"` sets where `confetti` bursts from (default 860).
 - Sound: `applause` (`[[from, to, gain]]`) adds a room of clapping hands.
+- Scenes can show a `chip` (a pill label) at `chipY`; long chip text shrinks to fit. A `day` counter can be relabelled with `label` (e.g. "PROMOTIONS"), and `countDur` sets how long it counts.
 Optional extras: `"day": [from, to]` counter, `"progress"` journey bar, `"grid": true` dot background, `"dropAt"` (seconds) for when the music drops.
 Use `"gold": [i]` to make line `i` gold.
 
