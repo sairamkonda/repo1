@@ -1,6 +1,6 @@
 # reel: free kinetic-typography video maker
 
-Makes 9:16 motivational reels in the Fortune Global style. The video is animated text, particles, light rays and the logo, and the music is synthesized on the spot. It runs entirely on this machine: no paid APIs, no stock assets, no photos.
+Makes 9:16 motivational reels in the Fortune Global style. The video is animated text, particles, light rays and the logo, and the music is synthesized on the spot. It runs entirely on this machine: no paid APIs and no stock assets. Your own photos and clips can go underneath (see Footage).
 
 ## Setup (once)
 ```
@@ -78,6 +78,17 @@ Road builder (see `videos/012-build-the-road/reel.json`):
 - `summit` (seconds): the builder steps onto the top and a flag pops up.
 - `cam`: `{follow, hold, summitY, zoom: [from, to, scale, topY]}`. From `follow`, the camera keeps the builder at screen height `hold`, then frames the summit at `summitY`, then zooms out so the road's top sits at `topY`.
 - Sounds: `steps` (`[[from, to]]`, a crowd marching on the beat) and `stones` (`[[t, midi]]`, a pitched stone knock for each tile).
+Footage: your own photos and clips (see `videos/013-pallavi-promotion/reel.json`):
+- `"footage": {"cuts": [...], "grade": "<ffmpeg filters>"}` replaces the animated background with real footage.
+- Each cut is `{t0, t1, src, in, speed, zoom: [from, to], pan: [[x, y], [x, y]], ease, punch, fadeIn, fadeOut, blur, dim, fit}`:
+  - `src` is a photo or video in the media folder. That is `--media <dir>`, or by default `<reel folder>/media`, which git ignores.
+  - `in` (seconds) is where the clip starts.
+  - The image always covers the frame. `zoom` and `pan` (image fractions to keep centred) give it a Ken Burns move.
+  - `ease` is `out` or `inout` (linear by default). `punch` is the small zoom kick on the cut (default 0.04).
+  - `fit: "contain"` shows a landscape clip full-width over a blurred copy of itself.
+  - Where no cut covers a moment, such as the end card, the brand background shows.
+- render.js decodes the cuts to frames first, with a light denoise and sharpening for phone clips. Text scenes over footage get a soft dark band behind them; turn it off with `"noBand": true`, or set its strength with `"band"`.
+- `"confettiY"` sets where `confetti` bursts from (default 860).
 Optional extras: `"day": [from, to]` counter, `"progress"` journey bar, `"grid": true` dot background, `"dropAt"` (seconds) for when the music drops.
 Use `"gold": [i]` to make line `i` gold.
 

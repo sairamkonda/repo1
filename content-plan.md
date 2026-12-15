@@ -19,8 +19,9 @@
 | 010 | Every Dot Is a Career (plan idea #009, milestones, 10,000-dot swarm) | Wins & culture | `videos/010-every-dot-a-career` |
 | 011 | Sunday 1% (plan idea #011, discipline, habit tracker, made for Sunday) | Motivation | `videos/011-sunday-one-percent` |
 | 012 | Build the Road (plan idea #010, Monday hook, road builder) | Growth path | `videos/012-build-the-road` |
+| 013 | Congratulations Pallavi, Assistant Manager (Landmark Global; owner's own footage) | Wins & culture | `videos/013-pallavi-promotion` |
 
-Videos from 002 on are made for free with `tools/reel`.
+Videos from 002 on are made for free with `tools/reel`. From 013, promotion reels cut the owner's own photos and clips under the graphics.
 
 ## Content pillars
 1. **Motivation:** dream big, consistency, discipline, mindset.

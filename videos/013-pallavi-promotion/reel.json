@@ -1,0 +1,69 @@
+{
+ "title": "Congratulations Pallavi",
+ "duration": 23.5,
+ "fps": 30,
+ "width": 1080,
+ "height": 1920,
+ "dropAt": 4.0,
+ "watermark": { "text": "FGO", "alpha": 0.22, "size": 64, "vx": 70, "vy": 55 },
+ "footage": {
+  "cuts": [
+   { "t0": 0.0, "t1": 2.0, "src": "sparkler-cake.mp4", "in": 0.2, "zoom": [1.12, 1.2], "pan": [[0.5, 0.45], [0.5, 0.45]] },
+   { "t0": 2.0, "t1": 4.0, "src": "stage-speech.mp4", "in": 38.3, "zoom": [1.0, 1.08], "pan": [[0.5, 0.4], [0.5, 0.4]] },
+   { "t0": 4.0, "t1": 8.0, "src": "stage-speech.mp4", "in": 55.8, "zoom": [1.05, 1.15], "pan": [[0.5, 0.35], [0.5, 0.3]] },
+   { "t0": 8.0, "t1": 12.0, "src": "plaque.jpg", "zoom": [1.0, 1.5], "pan": [[0.5, 0.5], [0.6, 0.42]], "ease": "inout" },
+   { "t0": 12.0, "t1": 14.0, "src": "cake-feeding.jpg", "zoom": [1.05, 1.15], "pan": [[0.42, 0.42], [0.45, 0.4]] },
+   { "t0": 14.0, "t1": 16.0, "src": "stage-speech.mp4", "in": 68.9 },
+   { "t0": 16.0, "t1": 19.0, "src": "sparkler-cake.mp4", "in": 5.0, "fadeOut": 0.4 }
+  ]
+ },
+ "scenes": [
+  { "t0": 0.0, "t1": 2.0, "style": "impact", "hits": true, "delay": 0.1, "stagger": 0.5, "centerY": 1450,
+    "lines": ["IT'S A", "PROMOTION!"], "gold": [1] },
+  { "t0": 2.0, "t1": 4.0, "style": "reveal", "centerY": 1500, "lines": ["CONGRATULATIONS"], "gold": [0] },
+  { "t0": 4.0, "t1": 8.0, "style": "slam", "centerY": 1480, "lines": ["PALLAVI"], "gold": [0] },
+  { "t0": 8.0, "t1": 12.0, "style": "reveal", "stagger": 0.25, "centerY": 1450,
+    "lines": ["PROMOTED TO", "ASSISTANT", "MANAGER"], "gold": [1, 2] },
+  { "t0": 12.0, "t1": 14.0, "style": "rise", "stagger": 0.2, "centerY": 1500,
+    "lines": ["LANDMARK GLOBAL", "ORGANISATION"], "gold": [1] },
+  { "t0": 14.0, "t1": 16.0, "style": "impact", "hits": true, "stagger": 0.4, "centerY": 1480,
+    "lines": ["HARD WORK.", "RECOGNISED."], "gold": [1] },
+  { "t0": 16.0, "t1": 19.0, "style": "reveal", "stagger": 0.3, "centerY": 1480,
+    "lines": ["THIS IS JUST", "THE BEGINNING."], "gold": [1] },
+  { "t0": 19.0, "t1": 23.5, "style": "endcard", "url": "fortuneglobalorg.com" }
+ ],
+ "flashes": [4.0, 19.0],
+ "washes": [4.0],
+ "confetti": [4.0, 12.0],
+ "confettiY": 1450,
+ "shockwaves": [4.0],
+ "shakes": [[0.1, 0.3], [0.7, 0.5], [4.0, 0.8], [14.0, 0.3], [14.5, 0.4]],
+ "music": {
+  "bpm": 120,
+  "thumps": [0.1, 0.7, 2.0],
+  "pads": [
+   [0.0, 2.0, "C", 3.0], [2.0, 3.0, "F", 3.5], [3.0, 3.9, "G", 4.5],
+   [4.0, 6.0, "C"], [6.0, 8.0, "G"], [8.0, 10.0, "Am"], [10.0, 12.0, "F"],
+   [12.0, 14.0, "C"], [14.0, 16.0, "G"], [16.0, 17.0, "Am"], [17.0, 18.0, "F"], [18.0, 19.0, "G"],
+   [19.0, 23.5, "Cadd9", 6.0]
+  ],
+  "plucks": [
+   [0.0, 2.0, "C", 0.5], [2.0, 3.0, "F", 0.5], [3.0, 3.9, "G", 0.5],
+   [4.0, 6.0, "C"], [6.0, 8.0, "G"], [8.0, 10.0, "Am"], [10.0, 12.0, "F"],
+   [12.0, 14.0, "C"], [14.0, 16.0, "G"], [16.0, 17.0, "Am"], [17.0, 18.0, "F"], [18.0, 19.0, "G"],
+   [19.0, 22.0, "Cadd9", 1.0]
+  ],
+  "bass": [
+   [4.0, 6.0, "C"], [6.0, 8.0, "G"], [8.0, 10.0, "Am"], [10.0, 12.0, "F"],
+   [12.0, 14.0, "C"], [14.0, 16.0, "G"], [16.0, 17.0, "Am"], [17.0, 18.0, "F"], [18.0, 19.0, "G"]
+  ],
+  "drums": [[4.0, 19.0]],
+  "risers": [[2.2, 3.9]],
+  "mutes": [[3.9, 4.0]],
+  "impacts": [4.0, [12.0, 0.7], [19.0, 1.2]],
+  "stabs": [[4.0, "C"]],
+  "shimmers": [[4.0, 5.5], [12.0, 13.0], [19.0, 21.0]],
+  "whooshes": [8.0, 16.0],
+  "fade_out": 2.0
+ }
+}

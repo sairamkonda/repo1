@@ -1059,7 +1059,7 @@ function confetti(t) {
       const vx = Math.cos(ang) * sp, vy = Math.sin(ang) * sp;
       const drag = Math.exp(-1.6 * d), dist = (1 - drag) / 1.6;
       const x = W / 2 + vx * dist + 40 * Math.sin(d * 5 + i);
-      const y = 860 + vy * dist + 0.5 * 1500 * d * d;
+      const y = (CFG.confettiY ?? 860) + vy * dist + 0.5 * 1500 * d * d;
       const rot = r() * 6.28 + d * (4 + r() * 8);
       const w = 12 + r() * 10, h = 22 + r() * 14;
       ctx.globalAlpha = clamp((2.6 - d) / 0.6);
@@ -2589,6 +2589,69 @@ function overlays(t) {
   if (inRanges(t, CFG.music.mutes)) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); }
 }
 
+// ---------- footage: real photos and clips under the graphics (render.js feeds one frame at a time) ----------
+
+let FOOT = null;
+async function setFootage(url) {
+  if (!url) { FOOT = null; return; }
+  const im = new Image(); im.src = url; await im.decode(); FOOT = im;
+}
+
+function footageCut(t) { return CFG.footage ? CFG.footage.cuts.find(c => t >= c.t0 && t < c.t1) : null; }
+
+// Draw image so that it covers the frame at zoom z, with image point (cx, cy) (fractions) as close to centre as the edges allow.
+function coverDraw(im, z, cx, cy) {
+  const iw = im.naturalWidth, ih = im.naturalHeight;
+  const s = Math.max(W / iw, H / ih) * z, dw = iw * s, dh = ih * s;
+  const x = clamp(W / 2 - cx * dw, W - dw, 0), y = clamp(H / 2 - cy * dh, H - dh, 0);
+  ctx.drawImage(im, x, y, dw, dh);
+}
+
+function footageLayer(t) {
+  const c = footageCut(t);
+  if (!c || !FOOT) return background(t);
+  const local = t - c.t0, dur = c.t1 - c.t0;
+  const fin = c.fadeIn ? clamp(local / c.fadeIn) : 1, fout = c.fadeOut ? clamp((dur - local) / c.fadeOut) : 1;
+  const a = Math.min(fin, fout);
+  if (a < 1) background(t);
+  // Ken Burns: zoom [from, to] and pan between two image points; "punch" is a small kick on the cut
+  const e = c.ease === 'out' ? outCubic(clamp(local / dur)) : c.ease === 'inout' ? easeInOut(clamp(local / dur)) : clamp(local / dur);
+  const [z0, z1] = c.zoom || [1.0, 1.06];
+  const z = lerp(z0, z1, e) * (1 + (c.punch ?? 0.04) * Math.exp(-local / 0.1));
+  const [p0, p1] = c.pan || [[0.5, 0.5], [0.5, 0.5]];
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  if (c.fit === 'contain') {
+    // a landscape clip: blurred, darkened copy fills the frame, the clip itself sits full-width in the middle
+    ctx.save(); ctx.filter = 'blur(28px) brightness(0.55)'; coverDraw(FOOT, 1.15, 0.5, 0.5); ctx.restore();
+    const s = W / FOOT.naturalWidth * z, dh = FOOT.naturalHeight * s, dw = W * z;
+    const yc = c.y ?? H / 2;
+    ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 40;
+    ctx.drawImage(FOOT, W / 2 - dw / 2 - (lerp(p0[0], p1[0], e) - 0.5) * dw, yc - dh / 2, dw, dh);
+  } else {
+    if (c.blur) ctx.filter = `blur(${c.blur}px)`;
+    coverDraw(FOOT, z, lerp(p0[0], p1[0], e), lerp(p0[1], p1[1], e));
+  }
+  ctx.restore();
+  if (c.dim) { ctx.fillStyle = `rgba(4,8,18,${c.dim * a})`; ctx.fillRect(0, 0, W, H); }
+  // warm, slightly crushed grade shared by all cuts
+  ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = 0.18 * a;
+  ctx.fillStyle = '#F7B23B'; ctx.fillRect(0, 0, W, H); ctx.restore();
+}
+
+// a soft dark band behind a scene's lines so they read over busy footage
+function textBand(sc, t) {
+  if (!CFG.footage || !sc.lay || sc.noBand || !footageCut(t)) return;
+  const local = t - sc.t0, dur = sc.t1 - sc.t0;
+  const a = clamp(local / 0.2) * clamp((dur - local) / 0.2) * (sc.band ?? 0.62);
+  const top = sc.lay[0].base - sc.lay[0].size * CAP - (sc.chip ? 170 : 110), bot = sc.lay[sc.lay.length - 1].base + 110;
+  const g = ctx.createLinearGradient(0, top - 160, 0, bot + 160);
+  g.addColorStop(0, 'rgba(5,9,20,0)'); g.addColorStop(0.3, `rgba(5,9,20,${a})`);
+  g.addColorStop(0.7, `rgba(5,9,20,${a})`); g.addColorStop(1, 'rgba(5,9,20,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, top - 160, W, bot - top + 320);
+}
+
 function shakeOffset(t) {
   let dx = 0, dy = 0;
   for (const [ts, amp] of CFG.shakes || []) {
@@ -2602,7 +2665,7 @@ function shakeOffset(t) {
 function frame(t, frameIdx, mime = 'image/jpeg', q = 0.95) {
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  background(t);
+  if (CFG.footage) footageLayer(t); else background(t);
   scenery(t);
   const sc = sceneAt(t);
   const hero = sc.style === 'hero' ? clamp((t - sc.t0) / 0.3) : (sc.style === 'endcard' ? clamp(1 - (t - sc.t0) / 0.6) : 0);
@@ -2615,6 +2678,7 @@ function frame(t, frameIdx, mime = 'image/jpeg', q = 0.95) {
   tracker(t);
   roads(t);
   ringLayer(t);
+  textBand(sc, t);
   drawScene(sc, t);
   ctx.restore();
   anticipation(t);
@@ -2629,6 +2693,7 @@ function frame(t, frameIdx, mime = 'image/jpeg', q = 0.95) {
 }
 window.setup = setup;
 window.frame = frame;
+window.setFootage = setFootage;
 </script>
 </body>
 </html>
