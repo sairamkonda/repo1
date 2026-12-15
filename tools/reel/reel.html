@@ -2674,7 +2674,9 @@ function frame(t, frameIdx, mime = 'image/jpeg', q = 0.95) {
   if (CFG.footage) footageLayer(t); else background(t);
   scenery(t);
   const sc = sceneAt(t);
-  const hero = sc.style === 'hero' ? clamp((t - sc.t0) / 0.3) : (sc.style === 'endcard' ? clamp(1 - (t - sc.t0) / 0.6) : 0);
+  // a gap between scenes falls back to the last scene: no rays there
+  const inScene = t >= sc.t0 && t < sc.t1;
+  const hero = !inScene ? 0 : sc.style === 'hero' ? clamp((t - sc.t0) / 0.3) : (sc.style === 'endcard' ? clamp(1 - (t - sc.t0) / 0.6) : 0);
   rays(t, hero);
   particles(t);
   shockwaves(t);
