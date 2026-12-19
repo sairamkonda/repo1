@@ -24,6 +24,8 @@
 | 015 | Congratulations Kumar & Arun, Crew Leaders (Experts Group; owner's own footage, group shots) | Wins & culture | `videos/015-kumar-arun-crew-leader` |
 | 016 | Promotion Day highlights, 52 s (all 29 of the owner's photos and clips: ceremony, cake, speeches, team lunch; Join Us ending) | Wins & culture | `videos/016-celebration-highlights` |
 | 017 | Experts Group office opening, 37 s (owner Kira Raja; puja, office tour, team; owner's own footage) | Wins & culture | `videos/017-experts-group-office-opening` |
+| 018 | Century Global Organisation office opening, 37 s (owner Goguloth Suresh; ribbon cut on the drop) | Wins & culture | `videos/018-century-global-office-opening` |
+| 019 | 4 new offices hype, 40 s (Karimnagar, Experts Group, Century Global, Vizag; counter to 4) | Wins & culture | `videos/019-four-offices-hype` |
 
 Videos from 002 on are made for free with `tools/reel`. From 013, promotion reels cut the owner's own photos and clips under the graphics.
 
