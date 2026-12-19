@@ -2883,7 +2883,104 @@ function frame(t, frameIdx, mime = 'image/jpeg', q = 0.95) {
   ctx.restore();
   return cv.toDataURL(mime, q);
 }
+// ---------- poster: a still cover or thumbnail (poster.js) ----------
+// spec: tiles [{src, at, rect: [x, y, w, h], zoom, pan: [x, y], dim}], seams [[x0, y0, x1, y1]],
+//       bands [{y0, y1, a, fade}], map {..., at}, items [{anton | mont | pill | logo, ...}]
+
+function posterText(it) {
+  const txt = it.anton ?? it.mont;
+  ctx.save();
+  let size = it.size;
+  const font = () => it.anton !== undefined ? `${size}px Anton` : `${it.weight || 800} ${size}px Montserrat`;
+  ctx.font = font(); ctx.letterSpacing = `${it.spacing || 0}px`;
+  let w = ctx.measureText(txt).width;
+  if (it.maxW && w > it.maxW) { size *= it.maxW / w; ctx.font = font(); w = ctx.measureText(txt).width; }
+  const align = it.align || 'center', x = it.x ?? W / 2, y = it.y;
+  const x0 = align === 'left' ? x : align === 'right' ? x - w : x - w / 2;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  if (it.gold) {
+    ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10;
+    ctx.fillStyle = '#000'; ctx.fillText(txt, x0, y);  // a dark drop shadow under the glow
+    ctx.shadowOffsetY = 0; ctx.shadowColor = 'rgba(247,160,40,0.75)'; ctx.shadowBlur = it.glow ?? 50;
+    ctx.fillStyle = goldFill(x0, x0 + w, y - size * CAP, y);
+  } else {
+    ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 6;
+    ctx.fillStyle = it.color || '#FFFFFF';
+  }
+  ctx.fillText(txt, x0, y);
+  ctx.restore();
+}
+
+function posterPill(it) {
+  ctx.save();
+  const fs = it.size || 28;
+  ctx.font = `800 ${fs}px Montserrat`; ctx.letterSpacing = `${Math.round(fs * 0.16)}px`;
+  const tw = ctx.measureText(it.pill).width, h = fs * 2, pw = tw + fs * 2.6;
+  const x = (it.x ?? W / 2) - pw / 2, y = it.y - h / 2;
+  ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 20;
+  ctx.fillStyle = 'rgba(6,10,22,0.78)'; ctx.beginPath(); ctx.roundRect(x, y, pw, h, h / 2); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.lineWidth = 3; ctx.strokeStyle = C.gold2; ctx.stroke();
+  ctx.fillStyle = C.gold2; ctx.beginPath(); ctx.arc(x + fs * 0.95, it.y, fs * 0.24, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(it.pill, x + fs * 1.55, it.y + 1);
+  ctx.restore();
+}
+
+async function poster(spec, srcs) {
+  const im = {};
+  for (const [k, u] of Object.entries(srcs)) { const i = new Image(); i.src = u; await i.decode(); im[k] = i; }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, C.navy0); g.addColorStop(0.55, C.navy1); g.addColorStop(1, C.navy2);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  for (const tl of spec.tiles || []) {
+    const i = im[tl.at !== undefined ? `${tl.src}@${tl.at}` : tl.src];
+    const [x, y, w, h] = tl.rect;
+    const z = tl.zoom || 1, [px, py] = tl.pan || [0.5, 0.5];
+    const s = Math.max(w / i.naturalWidth, h / i.naturalHeight) * z, dw = i.naturalWidth * s, dh = i.naturalHeight * s;
+    const dx = clamp(x + w / 2 - px * dw, x + w - dw, x), dy = clamp(y + h / 2 - py * dh, y + h - dh, y);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    if (tl.filter) ctx.filter = tl.filter;
+    ctx.drawImage(i, dx, dy, dw, dh);
+    ctx.filter = 'none';
+    ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = 0.22;
+    ctx.fillStyle = C.gold2; ctx.fillRect(x, y, w, h);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    if (tl.dim) { ctx.fillStyle = `rgba(5,9,20,${tl.dim})`; ctx.fillRect(x, y, w, h); }
+    ctx.restore();
+  }
+  for (const b of spec.bands || []) {
+    const f = b.fade ?? 120;
+    const bg = ctx.createLinearGradient(0, b.y0 - f, 0, b.y1 + f);
+    const tot = b.y1 - b.y0 + 2 * f;
+    bg.addColorStop(0, 'rgba(6,10,22,0)'); bg.addColorStop(f / tot, `rgba(6,10,22,${b.a})`);
+    bg.addColorStop(1 - f / tot, `rgba(6,10,22,${b.a})`); bg.addColorStop(1, 'rgba(6,10,22,0)');
+    ctx.fillStyle = bg; ctx.fillRect(0, b.y0 - f, W, tot);
+  }
+  if (spec.map) mapLayer(spec.map.at ?? 5);
+  for (const [x0, y0, x1, y1] of spec.seams || []) {
+    ctx.save();
+    const sg = ctx.createLinearGradient(x0, y0, x1, y1);
+    sg.addColorStop(0, 'rgba(247,178,59,0)'); sg.addColorStop(0.5, C.gold2); sg.addColorStop(1, 'rgba(247,178,59,0)');
+    ctx.strokeStyle = sg; ctx.lineWidth = 5; ctx.shadowColor = 'rgba(247,160,40,0.8)'; ctx.shadowBlur = 16;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.restore();
+  }
+  vignette();
+  for (const it of spec.items || []) {
+    if (it.pill) posterPill(it);
+    else if (it.logo) { const lw = it.w || 160, lh = lw * LOGO.height / LOGO.width; ctx.drawImage(LOGO, (it.x ?? W / 2) - lw / 2, it.y - lh / 2, lw, lh); }
+    else posterText(it);
+  }
+  grain(7);
+  return cv.toDataURL('image/png');
+}
+
 window.setup = setup;
+window.poster = poster;
 window.frame = frame;
 window.setFootage = setFootage;
 </script>

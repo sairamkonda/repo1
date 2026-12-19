@@ -1,0 +1,23 @@
+{
+ "width": 1080,
+ "height": 1920,
+ "tiles": [
+  { "src": "karim-thumbs.jpg", "rect": [0, 0, 540, 770], "pan": [0.5, 0.4] },
+  { "src": "century-opening.mp4", "at": 14.7, "rect": [540, 0, 540, 770], "zoom": 1.2, "pan": [0.6, 0.0] },
+  { "src": "experts-team-2.jpg", "rect": [0, 1240, 540, 680], "pan": [0.5, 0.4] },
+  { "src": "vizag-rahul.jpg", "rect": [540, 1240, 270, 680], "pan": [0.5, 0.5], "filter": "contrast(1.06) saturate(1.05)" },
+  { "src": "vizag-satya.jpg", "rect": [810, 1240, 270, 680], "pan": [0.5, 0.5], "filter": "contrast(1.06) saturate(1.05)" }
+ ],
+ "bands": [{ "y0": 770, "y1": 1240, "a": 0.9, "fade": 90 }],
+ "seams": [[540, 0, 540, 790], [540, 1220, 540, 1920], [810, 1300, 810, 1920]],
+ "items": [
+  { "anton": "4", "size": 540, "x": 255, "y": 1237, "gold": true, "glow": 70 },
+  { "anton": "NEW", "size": 200, "x": 470, "y": 959, "align": "left", "maxW": 560 },
+  { "anton": "CITIES", "size": 200, "x": 470, "y": 1159, "align": "left", "maxW": 560 },
+  { "mont": "IN 15 MONTHS", "size": 46, "spacing": 8, "x": 474, "y": 1222, "align": "left", "gold": true, "glow": 24 },
+  { "pill": "01 · KARIMNAGAR", "x": 270, "y": 720, "size": 26 },
+  { "pill": "02 · GUNTUR", "x": 810, "y": 720, "size": 26 },
+  { "pill": "03 · MAHABUBNAGAR", "x": 270, "y": 1290, "size": 26 },
+  { "pill": "04 · VIZAG", "x": 810, "y": 1290, "size": 26 }
+ ]
+}

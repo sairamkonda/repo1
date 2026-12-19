@@ -84,8 +84,12 @@ Congratulations to every leader. The next could be you: https://fortuneglobalorg
 #shorts #leadership #growth #karimnagar #guntur #mahabubnagar #vizag
 ```
 
+## Cover / thumbnail
+`cover.json` is the recipe: Karimnagar, Guntur (the ribbon moment), Mahabubnagar and Vizag (Rahul Choudhary and Satya Sainath) in four tiles, with a giant gold **4** and **NEW CITIES · IN 15 MONTHS** in the middle and a numbered label on each city. Faces and text sit inside the middle 3:4, so the profile grid crop still works.
+Render it with `cd tools/reel && node poster.js ../../videos/019-four-offices-hype/cover.json /path/cover.png`.
+
 ## Posting tips
 - Pin it to the top of the profile. Post 017 (Experts Group opening) and 018 (Century Global opening) as follow-ups.
 - Tag every organisation and person named. The more of them who reshare it, the further it goes.
-- Best cover frame: about 38.5 s (the map with **4 NEW CITIES**) or about 0.3 s (4 NEW CITIES.).
+- **Cover:** on Instagram and Facebook, tap *Edit cover* and then *Add from camera roll*, and pick the cover image. YouTube Shorts may only let you pick a frame from the video: use about 38.5 s (the map with **4 NEW CITIES**).
 - The music, bells and applause are synthesized and copyright-free. To use a trending song instead, mute the reel's sound in the Instagram editor and add the song there.

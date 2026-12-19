@@ -100,8 +100,19 @@ Footage: your own photos and clips (see `videos/013-pallavi-promotion/reel.json`
 Optional extras: `"day": [from, to]` counter, `"progress"` journey bar, `"grid": true` dot background, `"dropAt"` (seconds) for when the music drops.
 Use `"gold": [i]` to make line `i` gold.
 
+## Covers and thumbnails
+`node poster.js <cover.json> <out.png>` draws a still with the same fonts and colours (see `videos/019-four-offices-hype/cover.json`). The spec has:
+- `tiles`: photos placed in rectangles, `{src, rect: [x, y, w, h], zoom, pan, dim, filter}`. A clip works too, with `at` (seconds) for the frame to use.
+- `bands`: dark bands for text, `{y0, y1, a, fade}`.
+- `seams`: gold divider lines, `[x0, y0, x1, y1]`.
+- `items`, drawn in order: `{anton | mont: text, size, x, y (baseline), align, gold, glow, spacing, maxW}`, `{pill: text, x, y, size}` and `{logo: true, x, y, w}`.
+- `map` (optional): the map layer, drawn at `map.at`.
+
+Instagram's profile grid shows the middle 3:4 of a Reel cover (y 240 to 1680 on a 1080×1920 cover), so keep faces and text inside that.
+
 ## Files
 - `reel.html`: the canvas renderer (`setup(cfg)`, `frame(t)`)
 - `render.js`: drives Chromium and pipes frames into ffmpeg
+- `poster.js`: renders a still cover or thumbnail from a poster spec
 - `music.py`: synthesizes the soundtrack from the `music` cue sheet
 - `make_logo.py`: cuts the logo mark out of `brand/logo.png` and saves it as `assets/logo-mark.png`
