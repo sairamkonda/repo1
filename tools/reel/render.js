@@ -48,6 +48,8 @@ function footageFile(cfg, cuts, t) {
   cfg.fontDir = 'file://' + path.join(__dirname, 'node_modules/@fontsource');
   // A data URL keeps the canvas untainted so frames can be exported.
   cfg.logo = 'data:image/png;base64,' + fs.readFileSync(path.join(__dirname, 'assets/logo-mark.png')).toString('base64');
+  // the map layer's state outlines (from Natural Earth, see make_map.py)
+  if (cfg.map && !cfg.map.shapes) cfg.map.shapes = JSON.parse(fs.readFileSync(path.join(__dirname, cfg.map.outline || 'assets/map-ts-ap.json'))).shapes;
 
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: cfg.width, height: cfg.height }, deviceScaleFactor: 1 });

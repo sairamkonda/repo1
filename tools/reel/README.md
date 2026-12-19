@@ -93,6 +93,10 @@ Footage: your own photos and clips (see `videos/013-pallavi-promotion/reel.json`
 - Sound: `bells` (`[[time, pitch_hz, gain]]`) rings a brass temple bell, for pujas and openings.
 - Sound: `limit` (default 0.6) sets the final limiter ceiling. Use 0.5 for a dense mix with long drum sections, which overshoots more after AAC.
 - Scenes can show a `chip` (a pill label) at `chipY`; long chip text shrinks to fit. A `day` counter can be relabelled with `label` (e.g. "PROMOTIONS"), and `countDur` sets how long it counts.
+- `"confetti"` entries can be `[time, y]` to burst from a set height instead of `confettiY`.
+- `"journey"`: `{t0, t1, y, stops: [{t, label}]}` draws a strip of stops along the top that fills as the story reaches each one (keeps viewers watching to the last stop).
+- `"map"`: state outlines (Telangana + Andhra Pradesh, from `assets/map-ts-ap.json`, made by `make_map.py` from Natural Earth) with cities that pop in order at their `t`, a dashed route between them, labels (`dx`, `dy`, `align`) and a counter (`one`, `label`, `sub`). See `videos/019-four-offices-hype/reel.json`.
+- Text scenes can take `"sub"` (a small line under the last line, e.g. an organisation) and `"cap"` (a size cap that overrides the style default, e.g. a big one-line city name in an `impact` scene).
 Optional extras: `"day": [from, to]` counter, `"progress"` journey bar, `"grid": true` dot background, `"dropAt"` (seconds) for when the music drops.
 Use `"gold": [i]` to make line `i` gold.
 
