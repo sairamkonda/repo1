@@ -4,7 +4,7 @@
 - **Watermark:** the translucent **FGO** drifts across the whole video.
 - **Footage:** the owner's photos, clips and posters for all four offices, gathered into `media/`. That folder is not in git. The Karimnagar photos came as iPhone HEIC files: they were converted to JPEG with `pillow-heif` and resized to 2000 px. The Vizag shots are crops of the expansion poster: the VIZAG header, each leader's photo (stray poster text beside the faces blurred out) and the beach strip with the opening date.
 - **Who is named:**
-  - **Kira Raja** (owner, Experts Group): over the sign pan and the group of five at the sign.
+  - **Kiran Raja** (owner, Experts Group): over the sign pan and the group of five at the sign.
   - **Goguloth Suresh** (owner, Century Global): over the crowd.
   - **Rahul Choudhary** and **Satya Sainath**: on their own photos, because the poster labels them.
   - No one is named for Karimnagar (the owner gave no name), and the man in the kurta is not named.
@@ -19,7 +19,7 @@
 | 2–4 s | Century cabin, Karimnagar cabin, the Vizag poster, the Experts sign group | WE OPENED **4 NEW OFFICES.** | Riser, a beat of silence |
 | 4–6 s | The Experts Group team photo | FORTUNE GLOBAL **IS GROWING** slams in, with flash and confetti | Drop: impact, chord stab, full beat |
 | 6–12 s | Karimnagar: the team at the altar, the puja with the priest, the cabin, thumbs up | Chip: OFFICE 01 · LANDMARK GLOBAL & GALLANTRY GROUP · **KARIMNAGAR** · then NEW CITY. **NEW TEAM.** | Beat |
-| 12–18 s | Experts Group: the sign pan, the five at the sign, the office, the puja, the team | Chip: OFFICE 02 · **EXPERTS GROUP** · OWNER · KIRA RAJA · then BOLD COLOURS. **BOLDER DREAMS.** | Beat |
+| 12–18 s | Experts Group: the sign pan, the five at the sign, the office, the puja, the team | Chip: OFFICE 02 · **EXPERTS GROUP** · OWNER · KIRAN RAJA · then BOLD COLOURS. **BOLDER DREAMS.** | Beat |
 | 18–24 s | Century Global: the ribbon falls (confetti), walking in, the crowd | Chip: OFFICE 03 · **CENTURY GLOBAL** ORGANISATION · then OWNER · **GOGULOTH SURESH** | Impact on the ribbon, applause |
 | 24–30 s | Vizag: VIZAG, HERE WE COME! · Rahul Choudhary · Satya Sainath · the beach strip with 1 January 2027 | Chip: OFFICE 04 · GALLANTRY × ALPHA GROUP · **VISAKHAPATNAM** · the two leaders · A BIGGER VISION. **A STRONGER TEAM.** | Beat, then riser and a beat of silence |
 | 30–34 s | One shot from each office | Counter 1 → **4** NEW OFFICES · ONE FAMILY. ONE VISION. | Drop: a rising knock per number, applause |
@@ -33,7 +33,7 @@
 They said slow down. We opened 4 new offices. 🚀🏢
 
 📍 Karimnagar: Landmark Global & Gallantry Group
-📍 Experts Group: owner Kira Raja
+📍 Experts Group: owner Kiran Raja
 📍 Century Global Organisation: owner Goguloth Suresh
 📍 Visakhapatnam: The Gallantry Organisation × The Alpha Group (operations from 1 January 2027)
 

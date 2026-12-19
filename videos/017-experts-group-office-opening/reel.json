@@ -56,7 +56,7 @@
     "lines": ["BUILT FOR", "BIG DREAMS."], "gold": [1] },
   { "t0": 16.0, "t1": 19.5, "style": "reveal", "stagger": 0.3, "centerY": 1620, "maxSize": 230,
     "chip": "CONGRATULATIONS", "chipY": 1370,
-    "lines": ["KIRA RAJA", "OWNER · EXPERTS GROUP"], "gold": [0] },
+    "lines": ["KIRAN RAJA", "OWNER · EXPERTS GROUP"], "gold": [0] },
   { "t0": 19.5, "t1": 22.0, "style": "reveal", "stagger": 0.5, "centerY": 1560,
     "lines": ["THE VISION NOW", "HAS AN ADDRESS."], "gold": [1] },
   { "t0": 22.0, "t1": 26.0, "style": "impact", "hits": true, "stagger": 0.5, "centerY": 1600,
