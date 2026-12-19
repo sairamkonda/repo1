@@ -251,6 +251,19 @@ def chime():
     return out * 0.5
 
 
+def bell(f=740.0, dur=3.5):
+    """Brass temple bell: inharmonic partials, a slow beat, a long ring."""
+    t = tvec(dur)
+    out = np.zeros_like(t)
+    for ratio, amp, decay in ((0.5, 0.35, 2.4), (1.0, 1.0, 1.6), (1.19, 0.45, 1.1), (1.5, 0.35, 0.9),
+                              (2.0, 0.4, 0.7), (2.52, 0.25, 0.45), (3.01, 0.18, 0.3), (4.1, 0.1, 0.18)):
+        fr = f * ratio
+        beat = 1 + 0.25 * np.sin(2 * np.pi * (0.9 + ratio * 0.3) * t)
+        out += amp * np.sin(2 * np.pi * fr * t + 0.4 * np.sin(2 * np.pi * 3.1 * t)) * np.exp(-t / decay) * beat
+    strike = hp(RNG.standard_normal(len(t)), 3000) * np.exp(-t / 0.006) * 0.4
+    return (out / 2.2 + strike) * adsr(len(t), 0.002, 0.3)
+
+
 def buzz():
     """Two short low 'error' buzzes."""
     t = tvec(0.5)
@@ -503,6 +516,10 @@ def render(cfg):
 
     for s in mc.get("drone", []):
         mix.add(s[0], drone(s[1] - s[0], s[2] if len(s) > 2 else 55.0), gain=0.5, send=0.25)
+    for s in mc.get("bells", []):
+        # [time, pitch_hz, gain]: a temple bell ringing out
+        t, f, g = (list(s) + [740.0, 1.0][len(s) - 1 :]) if isinstance(s, list) else (s, 740.0, 1.0)
+        mix.add(t, bell(f), gain=0.45 * g, pan=RNG.uniform(-0.3, 0.3), send=0.55)
     for t in mc.get("chimes", []):
         mix.add(t, chime(), gain=0.6, send=0.4)
     for t in mc.get("buzzes", []):
